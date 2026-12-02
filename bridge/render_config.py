@@ -827,13 +827,23 @@ def render_profile(
         return r["display"] + ("[1m]" if r["bracketed"] else "")
 
     auth = MASTER_KEY if not native else "YOUR_" + spec["provider"].split("-")[0].upper() + "_API_KEY"
+    # Exactly one non-empty auth variable. Claude Code reads
+    # ANTHROPIC_AUTH_TOKEN as a bearer token and ANTHROPIC_API_KEY as an API
+    # key; when both are non-empty it warns "auth may not work as expected"
+    # and may prefer a stale key exported by the shell. The token is the
+    # canonical spelling (it does not trigger the API-key approval prompt),
+    # and the API key is written as an empty string on purpose: that shadows
+    # a stale ANTHROPIC_API_KEY inherited from the shell without setting a
+    # second credential. A provider that only accepts x-api-key can opt in
+    # with `auth_var: ANTHROPIC_API_KEY`; the token is then the empty one.
+    auth_var = spec.get("auth_var", "ANTHROPIC_AUTH_TOKEN")
+    if auth_var not in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN"):
+        raise ValueError(f"{pname}: unsupported auth_var {auth_var!r}")
+    other_var = ("ANTHROPIC_API_KEY" if auth_var == "ANTHROPIC_AUTH_TOKEN"
+                 else "ANTHROPIC_AUTH_TOKEN")
     env = {
-        # Claude Code sends ANTHROPIC_AUTH_TOKEN as `Authorization: Bearer` and
-        # a host-level ANTHROPIC_API_KEY as `x-api-key`. A strict relay can
-        # prefer x-api-key, so both must carry this profile's credential;
-        # otherwise a stale value exported by the shell wins with a 401.
-        "ANTHROPIC_AUTH_TOKEN": auth,
-        "ANTHROPIC_API_KEY": auth,
+        auth_var: auth,
+        other_var: "",
         "ANTHROPIC_BASE_URL": _base_url(pname, providers, native),
         "ANTHROPIC_MODEL": fmt(primary),
         "ANTHROPIC_DEFAULT_OPUS_MODEL": fmt("opus"),

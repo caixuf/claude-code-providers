@@ -290,6 +290,9 @@ def profile_for(
         )
     env = {
         "ANTHROPIC_AUTH_TOKEN": token,
+        # Shadow a stale API key from the shell: two non-empty auth variables
+        # make Claude Code warn and may send the wrong one.
+        "ANTHROPIC_API_KEY": "",
         "ANTHROPIC_BASE_URL": gateway_url(),
         "ANTHROPIC_MODEL": chosen["default"]["id"],
         "ANTHROPIC_DEFAULT_OPUS_MODEL": chosen["opus"]["id"],

@@ -289,6 +289,36 @@ def test_a_native_profile_is_not_asked_for_the_bridge_key(tmp_path, monkeypatch,
     assert "not the bridge's key" not in out
 
 
+def test_two_auth_methods_are_reported(tmp_path, monkeypatch, capsys):
+    """Claude Code warns when both auth variables are non-empty; so does ccp."""
+    repo = tmp_path / "repo"
+    (repo / "providers").mkdir(parents=True)
+    providers = tmp_path / "providers"
+    providers.mkdir()
+    settings = tmp_path / "settings.json"
+    settings.write_text(json.dumps({
+        "env": {
+            "ANTHROPIC_BASE_URL": "https://api.minimax.cn/anthropic",
+            "ANTHROPIC_AUTH_TOKEN": "sk-the-vendors-own-key",
+            "ANTHROPIC_API_KEY": "sk-another-key",
+        },
+    }))
+    hermes_home = tmp_path / ".hermes"
+    hermes_home.mkdir()
+    monkeypatch.setenv("HERMES_HOME", str(hermes_home))
+
+    rc = ccp_doctor.main([
+        "--providers-dir", str(providers),
+        "--settings", str(settings),
+        "--repo", str(repo),
+        "--bridge", "",
+        "--config-dir", str(tmp_path / "litellm"),
+    ])
+    out = capsys.readouterr().out
+    assert rc == 0
+    assert "sets both ANTHROPIC_API_KEY and ANTHROPIC_AUTH_TOKEN" in out
+
+
 # ---------------------------------------------------------------------------
 # The machine's own state: what the install left behind, and who actually
 # answered the last request (PRINCIPLES.md §1 §2 §4 §5).

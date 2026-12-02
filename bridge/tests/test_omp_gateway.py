@@ -97,6 +97,7 @@ def test_profile_advertises_the_smallest_window_in_the_tier_set(monkeypatch):
     profile = og.profile_for(_models())
     env = profile["env"]
     assert env["ANTHROPIC_AUTH_TOKEN"] == "gateway-token"
+    assert env["ANTHROPIC_API_KEY"] == ""
     assert env["ANTHROPIC_BASE_URL"] == og.gateway_url()
     assert env["ANTHROPIC_MODEL"] == "anthropic/claude-sonnet-4-6"
     assert env["ANTHROPIC_DEFAULT_OPUS_MODEL"] == "anthropic/claude-opus-4-6"

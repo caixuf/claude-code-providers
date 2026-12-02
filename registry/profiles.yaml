@@ -35,6 +35,13 @@ version: 1
 # slots to registry model names. `ctx_from` picks which tier's model defines
 # CLAUDE_CODE_MAX_CONTEXT_TOKENS for the whole profile (Claude Code has one
 # context number per session, so we advertise the slot the user starts on).
+#
+# Every profile carries exactly ONE non-empty auth variable:
+# ANTHROPIC_AUTH_TOKEN. The other spelling is written as an empty string to
+# shadow a stale value exported by the shell. Claude Code warns and may use
+# the wrong credential when both are non-empty. A provider that only accepts
+# x-api-key can opt in with:
+#     auth_var: ANTHROPIC_API_KEY
 profiles:
   # ── Native Anthropic-compatible endpoints (no bridge clamp needed) ──
   # These talk straight to the provider's /anthropic endpoint; they are

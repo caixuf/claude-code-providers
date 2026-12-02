@@ -1,7 +1,7 @@
 {
   "env": {
     "ANTHROPIC_AUTH_TOKEN": "YOUR_AIWEBER_API_KEY",
-    "ANTHROPIC_API_KEY": "YOUR_AIWEBER_API_KEY",
+    "ANTHROPIC_API_KEY": "",
     "ANTHROPIC_BASE_URL": "https://user-api-01.aiweber.com",
     "ANTHROPIC_MODEL": "claude-sonnet-5-5",
     "ANTHROPIC_DEFAULT_OPUS_MODEL": "claude-sonnet-5-5",

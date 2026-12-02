@@ -1142,50 +1142,45 @@ fill_placeholder_credential() {
   local live="$PROVIDERS_DIR/$base"
   [ -f "$live" ] || return 0
   command -v jq >/dev/null 2>&1 || return 0
-  local tok api_tok base_url
-  tok=$(jq -r '.env.ANTHROPIC_AUTH_TOKEN // empty' "$live" 2>/dev/null)
+  local api_tok tok base_url repo_dir py_bin real
   api_tok=$(jq -r '.env.ANTHROPIC_API_KEY // empty' "$live" 2>/dev/null)
+  tok=$(jq -r '.env.ANTHROPIC_AUTH_TOKEN // empty' "$live" 2>/dev/null)
   base_url=$(jq -r '.env.ANTHROPIC_BASE_URL // empty' "$live" 2>/dev/null)
-
-  # A bridged profile's credential is the bridge's master key. Do not pull a
-  # vendor key from proxy.env for x-api-key here; Claude Code sends both
-  # headers and the bridge normalises them. Just mirror the existing token.
-  if [[ "$base_url" =~ (127\.0\.0\.1|localhost):(4000|4001) ]]; then
-    case "$api_tok" in
-      ""|YOUR_*)
-        case "$tok" in
-          ""|YOUR_*) return 0 ;;
-        esac
-        local btmp
-        btmp=$(mktemp)
-        if jq --arg t "$tok" '.env.ANTHROPIC_API_KEY = $t' "$live" > "$btmp" 2>/dev/null && mv "$btmp" "$live"; then
-          echo -e "  \033[33m~ Filled $name's bridge x-api-key from AUTH_TOKEN\033[0m"
-        else
-          rm -f "$btmp"
-        fi
-        ;;
-    esac
-    return 0
-  fi
-
-  case "$tok" in
-    ""|YOUR_*) : ;;
-    *) case "$api_tok" in
-         ""|YOUR_*) : ;;
-         *) return 0 ;;  # both real credentials are already there
-       esac ;;
-  esac
-  local repo_dir py_bin real
   repo_dir=$(ccp_repo_dir)
   py_bin=$(ccp_python)
-  real=$("$py_bin" "$repo_dir/bridge/profile_credential.py" "$name" 2>/dev/null || true)
-  if [ -z "$real" ]; then
-    echo -e "  \033[33m! $name has no credential: put it in ~/.config/litellm/proxy.env as <PROVIDER>_API_KEY\033[0m" >&2
-    return 0
+
+  # A bridged profile's credential is the bridge's master key, not a vendor
+  # key from proxy.env. Resolve it from the module that owns it so a renamed
+  # key follows automatically.
+  if [[ "$base_url" =~ (127\.0\.0\.1|localhost):(4000|4001) ]]; then
+    real=$("$py_bin" -c "import sys; sys.path.insert(0, '$repo_dir/bridge'); from bridge_auth import MASTER_KEY; print(MASTER_KEY)" 2>/dev/null || true)
+    [ -n "$real" ] || return 0
+  else
+    # Native providers: the vendor key lives in proxy.env, so it is the one
+    # source. Always rewrite it; that also repairs a key that was revoked and
+    # reissued, and it moves a credential left in either spelling to the token.
+    real=$("$py_bin" "$repo_dir/bridge/profile_credential.py" "$name" 2>/dev/null || true)
+    if [ -z "$real" ]; then
+      # No proxy.env entry: keep an already-real profile key, but still
+      # canonicalise the spelling and blank the other one.
+      case "$tok" in
+        ""|YOUR_*)
+          case "$api_tok" in
+            ""|YOUR_*)
+              echo -e "  \033[33m! $name has no credential: put it in ~/.config/litellm/proxy.env as <PROVIDER>_API_KEY\033[0m" >&2
+              return 0
+              ;;
+          esac
+          real="$api_tok"
+          ;;
+        *) real="$tok" ;;
+      esac
+    fi
   fi
+
   local tmp
   tmp=$(mktemp)
-  if jq --arg t "$real" '.env.ANTHROPIC_AUTH_TOKEN = $t | .env.ANTHROPIC_API_KEY = $t' "$live" > "$tmp" 2>/dev/null && mv "$tmp" "$live"; then
+  if jq --arg t "$real" '.env.ANTHROPIC_AUTH_TOKEN = $t | .env.ANTHROPIC_API_KEY = ""' "$live" > "$tmp" 2>/dev/null && mv "$tmp" "$live"; then
     echo -e "  \033[33m~ Filled $name's credential from proxy.env\033[0m"
   else
     rm -f "$tmp"
@@ -1243,6 +1238,28 @@ sync_providers() {
     fi
   done
 
+  # Dynamic profiles (omp) are generated outside the template loop. Whenever
+  # one carries a token, blank its API key too: the empty value shadows a
+  # stale key exported by the shell, so Claude Code sees one auth method.
+  if command -v jq >/dev/null 2>&1; then
+    local live live_tok live_api live_has live_tmp
+    for live in "$PROVIDERS_DIR"/*.json; do
+      [ -f "$live" ] || continue
+      live_tok=$(jq -r '.env.ANTHROPIC_AUTH_TOKEN // empty' "$live" 2>/dev/null)
+      [ -n "$live_tok" ] || continue
+      live_api=$(jq -r '.env.ANTHROPIC_API_KEY // empty' "$live" 2>/dev/null)
+      live_has=$(jq -r '((.env // {}) | has("ANTHROPIC_API_KEY"))' "$live" 2>/dev/null)
+      [ -z "$live_api" ] && [ "$live_has" = "true" ] && continue
+      live_tmp=$(mktemp)
+      if jq '.env.ANTHROPIC_API_KEY = ""' "$live" > "$live_tmp" 2>/dev/null && mv "$live_tmp" "$live"; then
+        echo -e "  \033[33m~ Blanked $(basename "$live")'s secondary auth variable\033[0m"
+        reconciled=$((reconciled + 1))
+      else
+        rm -f "$live_tmp"
+      fi
+    done
+  fi
+
   # The active profile is a copy of one of these, and it drifts the same way.
   if reconcile_active_settings; then
     reconciled=$((reconciled + 1))
@@ -1264,13 +1281,15 @@ reconcile_profile() {
   fi
 
   # Only proceed if a derived field actually changed.
-  local new_ctx new_model cur_ctx cur_model new_token cur_token new_base cur_base bridge_key
+  local new_ctx new_model cur_ctx cur_model new_token cur_api cur_auth cur_token want_token new_base cur_base bridge_key
   new_ctx=$(jq -r '.env.CLAUDE_CODE_MAX_CONTEXT_TOKENS // empty' "$template")
   new_model=$(jq -r '.env.ANTHROPIC_MODEL // empty' "$template")
   cur_ctx=$(jq -r '.env.CLAUDE_CODE_MAX_CONTEXT_TOKENS // empty' "$live")
   cur_model=$(jq -r '.env.ANTHROPIC_MODEL // empty' "$live")
   new_token=$(jq -r '.env.ANTHROPIC_AUTH_TOKEN // empty' "$template")
-  cur_token=$(jq -r '.env.ANTHROPIC_AUTH_TOKEN // empty' "$live")
+  cur_auth=$(jq -r '.env.ANTHROPIC_AUTH_TOKEN // empty' "$live")
+  cur_api=$(jq -r '.env.ANTHROPIC_API_KEY // empty' "$live")
+  cur_token="${cur_auth:-$cur_api}"
   new_base=$(jq -r '.env.ANTHROPIC_BASE_URL // empty' "$template")
   cur_base=$(jq -r '.env.ANTHROPIC_BASE_URL // empty' "$live")
   # The bridge's own key, read from the module that owns it: a native profile
@@ -1280,26 +1299,32 @@ reconcile_profile() {
   py_bin=$(ccp_python)
   bridge_key=$("$py_bin" -c "import sys; sys.path.insert(0, '$repo_dir/bridge'); from bridge_auth import MASTER_KEY; print(MASTER_KEY)" 2>/dev/null || true)
 
-  # A bridged profile's ANTHROPIC_AUTH_TOKEN is the local bridge's master key,
-  # not a vendor credential: `ccp render` writes it and it has to follow the
-  # render. Keeping the live one is what breaks an upgrade — the key was
-  # renamed from sk-cmdc-litellm-local to sk-ccp-litellm-local, and a profile
-  # that kept the old token is refused with a 401 by a bridge that now expects
-  # the new one, with nothing in the message to say which of the two is wrong.
+  # A bridged profile's token is the local bridge's master key, not a vendor
+  # credential: `ccp render` writes it and it has to follow the render.
+  # Keeping the live one is what breaks an upgrade — the key was renamed from
+  # sk-cmdc-litellm-local to sk-ccp-litellm-local, and a profile that kept the
+  # old token is refused with a 401 by a bridge that now expects the new one,
+  # with nothing in the message to say which of the two is wrong.
   #
   # A native profile's token IS the vendor's key, and that one stays — with
   # one exception: a profile that used to point at the bridge and now points
   # at a vendor still carries the bridge's master key, and handing that to
   # the vendor is a 401 "Invalid credential". The token follows the base URL.
-  local keep_filter="AUTH_TOKEN$|_API_KEY$" want_token="$cur_token"
+  #
+  # An old profile may hold the credential in ANTHROPIC_API_KEY (a brief ccp
+  # build wrote that spelling). It is read as a fallback and rewritten to the
+  # token; the API-key variable is then blanked so Claude Code sees only one
+  # auth method. The empty string is deliberate: it shadows a stale key
+  # exported by the shell.
+  local keep_filter="_AUTH_TOKEN$" want_token="$cur_token"
   case "$new_base" in
     *:4000*|*:4001*)
-      keep_filter="_API_KEY$"
       want_token="$new_token"
       ;;
     *)
-      if [ -n "$bridge_key" ] && [ "$cur_token" = "$bridge_key" ]; then
-        keep_filter="_API_KEY$"
+      if [ -z "$cur_token" ] || [[ "$cur_token" == YOUR_* ]]; then
+        want_token="$new_token"
+      elif [ -n "$bridge_key" ] && [ "$cur_token" = "$bridge_key" ]; then
         want_token="$new_token"
       fi
       ;;
@@ -1315,18 +1340,18 @@ reconcile_profile() {
   # that grew, a base URL that changed. The comparison is therefore the whole
   # environment, minus the credential keys whose handling is decided above.
   local merged="$live.merged.$$"
-  if ! jq -s --arg re "$keep_filter" \
-       '.[0] * {env: (.[0].env * (.[1].env | with_entries(select(.key|test($re)))))}' \
-       "$template" "$live" > "$merged" 2>/dev/null; then
+  if ! jq -s --arg re "$keep_filter" --arg tok "$want_token" '
+       .[0] * {env: (.[0].env * (.[1].env | with_entries(select(.key|test($re)))))} |
+       (if $tok != "" then .env.ANTHROPIC_AUTH_TOKEN = $tok else . end) |
+       .env.ANTHROPIC_API_KEY = ""
+     ' "$template" "$live" > "$merged" 2>/dev/null; then
     rm -f "$merged"
     return 1
   fi
-  # `del(.env | with_entries(...))` is not a valid jq path — it errors, both
-  # sides of the diff come out empty, and every profile looks unchanged.
-  # Filtering the env object itself is the correct spelling.
-  if diff -q \
-       <(jq -S --arg re "$keep_filter" '(.env) |= with_entries(select(.key|test($re)|not))' "$merged" 2>/dev/null) \
-       <(jq -S --arg re "$keep_filter" '(.env) |= with_entries(select(.key|test($re)|not))' "$live" 2>/dev/null) >/dev/null 2>&1; then
+  # Compare the whole merged environment with the live one, not a filtered
+  # view: filtering the credential keys out would hide both a changed token
+  # and the non-empty API key this migration has to blank.
+  if diff -q <(jq -S . "$merged") <(jq -S . "$live") >/dev/null 2>&1; then
     rm -f "$merged"
     return 1
   fi
@@ -1335,11 +1360,13 @@ reconcile_profile() {
   cp "$live" "$live.bak.$(date +%Y%m%d-%H%M%S)"
   local tmp
   tmp=$(mktemp)
-  # take template, then re-apply any user credential overrides
-  # (match credential keys exactly: AUTH_TOKEN / API_KEY — NOT *_TOKENS counts)
-  if jq -s --arg re "$keep_filter" \
-       '.[0] * {env: (.[0].env * (.[1].env | with_entries(select(.key|test($re)))))}' \
-       "$template" "$live" > "$tmp" 2>/dev/null && mv "$tmp" "$live"; then
+  # take template, then re-apply any user credential override
+  # (match credential keys exactly: AUTH_TOKEN — NOT *_TOKENS counts)
+  if jq -s --arg re "$keep_filter" --arg tok "$want_token" '
+       .[0] * {env: (.[0].env * (.[1].env | with_entries(select(.key|test($re)))))} |
+       (if $tok != "" then .env.ANTHROPIC_AUTH_TOKEN = $tok else . end) |
+       .env.ANTHROPIC_API_KEY = ""
+     ' "$template" "$live" > "$tmp" 2>/dev/null && mv "$tmp" "$live"; then
     echo -e "  \033[33m~ Reconciled $name (ctx $cur_ctx -> $new_ctx)\033[0m"
     # A native profile whose token is the template's placeholder needs the
     # vendor's key: the template cannot carry a secret, and the bridge's key
@@ -1363,35 +1390,57 @@ reconcile_profile() {
 #   {"error":{"message":"No connected db.","type":"no_db_connection","code":"400"}}
 #
 # The bridge now forwards its own key whatever the client sends, so the call
-# works anyway - but the config should still say what it means. A native
-# profile's credential is the vendor's own and is never touched.
+# works anyway - but the config should still say what it means.
+#
+# This also canonicalises the active profile to one auth variable. Older ccp
+# builds wrote both ANTHROPIC_AUTH_TOKEN and ANTHROPIC_API_KEY; Claude Code
+# then warns "Both ... set - auth may not work as expected" and may prefer the
+# stale one. A native profile's vendor key is kept, just moved to the token
+# spelling; a bridged profile's key must be the bridge's current master key.
 reconcile_active_settings() {
-  local repo_dir py key base cur
+  local repo_dir py key base api auth token bridged=0 changed=0
   [ -f "$SETTINGS_FILE" ] || return 1
   command -v jq >/dev/null 2>&1 || return 1
 
-  repo_dir=$(ccp_repo_dir)
-  [ -n "$repo_dir" ] || return 1
-  py=$(ccp_python)
-
   base=$(jq -r '.env.ANTHROPIC_BASE_URL // empty' "$SETTINGS_FILE" 2>/dev/null) || return 1
   case "$base" in
-    *:4000*|*:4001*) ;;
-    *) return 1 ;;
+    *:4000*|*:4001*) bridged=1 ;;
   esac
 
-  # The credential LiteLLM enforces, read from the config it runs on.
-  key=$("$py" "$repo_dir/bridge/bridge_auth.py" --print-master-key 2>/dev/null) || return 1
-  [ -n "$key" ] || return 1
+  auth=$(jq -r '.env.ANTHROPIC_AUTH_TOKEN // empty' "$SETTINGS_FILE")
+  api=$(jq -r '.env.ANTHROPIC_API_KEY // empty' "$SETTINGS_FILE")
+  token="${auth:-$api}"
 
-  cur=$(jq -r '.env.ANTHROPIC_AUTH_TOKEN // empty' "$SETTINGS_FILE")
-  [ "$cur" = "$key" ] && return 1
+  # Canonical form: a non-empty AUTH_TOKEN and an empty API_KEY. The empty
+  # value shadows a stale key exported by the shell, so Claude Code sees one
+  # auth method and neither warns nor prompts for API-key approval. The key
+  # must be *present*: an absent one lets the shell value through.
+  [ -n "$auth" ] || changed=1
+  [ -z "$api" ] || changed=1
+  [ "$(jq -r '((.env // {}) | has("ANTHROPIC_API_KEY"))' "$SETTINGS_FILE")" = "true" ] || changed=1
+
+  if [ "$bridged" = 1 ]; then
+    repo_dir=$(ccp_repo_dir)
+    [ -n "$repo_dir" ] || return 1
+    py=$(ccp_python)
+    # The credential LiteLLM enforces, read from the config it runs on.
+    key=$("$py" "$repo_dir/bridge/bridge_auth.py" --print-master-key 2>/dev/null) || return 1
+    [ -n "$key" ] || return 1
+    if [ "$token" != "$key" ]; then
+      token="$key"
+      changed=1
+    fi
+  elif [ -z "$token" ]; then
+    return 1
+  fi
+
+  [ "$changed" = 1 ] || return 1
 
   cp "$SETTINGS_FILE" "$SETTINGS_FILE.bak.$(date +%Y%m%d-%H%M%S)"
   local tmp
   tmp=$(mktemp)
-  if jq --arg k "$key" '.env.ANTHROPIC_AUTH_TOKEN = $k' "$SETTINGS_FILE" > "$tmp" 2>/dev/null && mv "$tmp" "$SETTINGS_FILE"; then
-    echo -e "  \033[33m~ Reconciled the active profile's bridge credential\033[0m"
+  if jq --arg k "$token" '.env.ANTHROPIC_AUTH_TOKEN = $k | .env.ANTHROPIC_API_KEY = ""' "$SETTINGS_FILE" > "$tmp" 2>/dev/null && mv "$tmp" "$SETTINGS_FILE"; then
+    echo -e "  \033[33m~ Reconciled the active profile's credential to one auth variable\033[0m"
     return 0
   fi
   rm -f "$tmp"

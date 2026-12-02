@@ -482,19 +482,43 @@ def test_aiweber_is_a_sonnet_only_native_relay():
     assert "claude-sonnet-4-6" not in known, "relay silently downgrades it"
 
 
-def test_aiweber_profile_carries_both_anthropic_headers():
-    """A strict relay may prefer x-api-key; a stale shell key must not win."""
+def test_every_profile_uses_exactly_one_non_empty_auth_variable():
+    """Two auth methods make Claude Code warn and pick one unpredictably.
+
+    The other spelling is present but empty on purpose: it shadows a stale
+    value exported by the shell. A profile may opt into either spelling with
+    `auth_var`, but only one may be non-empty.
+    """
+    doc, profiles = _load()
+    models, providers = render_config.index_models(doc)
+    alias_idx = render_config._alias_index(profiles)
+    for name, spec in profiles["profiles"].items():
+        env = json.loads(render_config.render_profile(
+            name, spec, models, providers, alias_idx, profiles
+        ))["env"]
+        present = [key for key in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN")
+                   if env.get(key)]
+        assert len(present) == 1, f"{name} sets {present}"
+        other = ("ANTHROPIC_API_KEY" if present[0] == "ANTHROPIC_AUTH_TOKEN"
+                 else "ANTHROPIC_AUTH_TOKEN")
+        assert env[other] == "", f"{name}.{other} must be blank"
+
+
+def test_aiweber_profile_carries_the_relay_key_once():
+    """The relay accepts Bearer auth, and one real credential keeps it quiet."""
     doc, profiles = _load()
     models, providers = render_config.index_models(doc)
     env = json.loads(render_config.render_profile(
         "aiweber", profiles["profiles"]["aiweber"], models, providers,
         render_config._alias_index(profiles), profiles
     ))["env"]
-    assert env["ANTHROPIC_AUTH_TOKEN"] == env["ANTHROPIC_API_KEY"]
+    assert env["ANTHROPIC_AUTH_TOKEN"] == "YOUR_AIWEBER_API_KEY"
+    assert env["ANTHROPIC_API_KEY"] == ""
     assert env["ANTHROPIC_MODEL"] == "claude-sonnet-5-5"
     assert env["ANTHROPIC_DEFAULT_OPUS_MODEL"] == "claude-sonnet-5-5"
 
 
+def test_group_profile_names_groups_and_advertises_the_chain_window():
     """The `groups` profile is the bridge abstraction Claude Code can stay on.
 
     Its tiers are routing-group names, not model ids. The `[1m]` marker follows

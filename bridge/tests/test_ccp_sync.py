@@ -77,12 +77,12 @@ def read_json(path):
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def test_a_native_profile_that_gains_api_key_is_filled_too(sandbox):
-    """Claude Code sends both Authorization and x-api-key.
+def test_a_native_profile_credential_is_filled_once_from_proxy_env(sandbox):
+    """A template carries a placeholder, and the installed profile gets one key.
 
-    A template can gain ANTHROPIC_API_KEY without any other field changing;
-    `ccp sync` must fill both from proxy.env, or a strict relay sees the stale
-    shell x-api-key and answers 401.
+    Two non-empty auth variables make Claude Code warn that auth may not work.
+    proxy.env is the only real source, so it fills AUTH_TOKEN and blanks the
+    API-key spelling; an empty API key also shadows a stale shell export.
     """
     env, claude = sandbox
     providers = claude / "providers"
@@ -93,7 +93,7 @@ def test_a_native_profile_that_gains_api_key_is_filled_too(sandbox):
         "env": {
             "ANTHROPIC_BASE_URL": "https://user-api-01.aiweber.com",
             "ANTHROPIC_AUTH_TOKEN": "YOUR_AIWEBER_API_KEY",
-            "ANTHROPIC_API_KEY": "YOUR_AIWEBER_API_KEY",
+            "ANTHROPIC_API_KEY": "",
             "ANTHROPIC_MODEL": "claude-sonnet-5-5",
         },
     })
@@ -105,7 +105,43 @@ def test_a_native_profile_that_gains_api_key_is_filled_too(sandbox):
     assert out.returncode == 0, out.stderr
     data = read_json(live)
     assert data["env"]["ANTHROPIC_AUTH_TOKEN"] == "real-key"
-    assert data["env"]["ANTHROPIC_API_KEY"] == "real-key"
+    assert data["env"]["ANTHROPIC_API_KEY"] == ""
+
+
+def test_reconcile_profile_migrates_an_api_key_to_the_auth_token(sandbox):
+    """A profile written by a brief ccp build has only API_KEY; sync fixes it."""
+    env, claude = sandbox
+    providers = claude / "providers"
+    providers.mkdir()
+    live = providers / "aiweber.json"
+    write_json(live, {
+        "model": "claude-sonnet-5-5",
+        "env": {
+            "ANTHROPIC_BASE_URL": "https://user-api-01.aiweber.com",
+            "ANTHROPIC_API_KEY": "old-real-key",
+            "ANTHROPIC_MODEL": "claude-sonnet-5-5",
+        },
+    })
+    template = claude / "aiweber.json.example"
+    write_json(template, {
+        "model": "claude-sonnet-5-5",
+        "env": {
+            "ANTHROPIC_BASE_URL": "https://user-api-01.aiweber.com",
+            "ANTHROPIC_AUTH_TOKEN": "YOUR_AIWEBER_API_KEY",
+            "ANTHROPIC_API_KEY": "",
+            "ANTHROPIC_MODEL": "claude-sonnet-5-5",
+            "CLAUDE_CODE_MAX_CONTEXT_TOKENS": "1000000",
+        },
+    })
+    cfg = claude.parent / ".config" / "litellm"
+    cfg.mkdir(parents=True)
+    (cfg / "proxy.env").write_text("AIWEBER_API_KEY=real-key\n")
+
+    out = source(env, f"reconcile_profile aiweber.json aiweber {shlex.quote(str(template))}")
+    assert out.returncode == 0, out.stderr
+    data = read_json(live)
+    assert data["env"]["ANTHROPIC_AUTH_TOKEN"] == "real-key"
+    assert data["env"]["ANTHROPIC_API_KEY"] == ""
 
 
 def test_the_live_profile_gets_the_bridge_credential(sandbox):
@@ -118,6 +154,7 @@ def test_the_live_profile_gets_the_bridge_credential(sandbox):
 
     data = read_json(settings)
     assert data["env"]["ANTHROPIC_AUTH_TOKEN"] == "sk-ccp-litellm-local"
+    assert data["env"]["ANTHROPIC_API_KEY"] == ""
     # the rest of the profile is the user's, and stays
     assert data["env"]["ANTHROPIC_MODEL"] == "yjapi-deepseek-v4.1-flash[1m]"
     assert data["env"]["ANTHROPIC_BASE_URL"] == "http://127.0.0.1:4000"
@@ -125,7 +162,7 @@ def test_the_live_profile_gets_the_bridge_credential(sandbox):
     assert len(list(claude.glob("settings.json.bak.*"))) == 1
 
 
-def test_a_native_profile_keeps_the_vendors_credential(sandbox):
+def test_a_native_profile_keeps_its_vendor_key_and_blanks_api_key(sandbox):
     env, claude = sandbox
     settings = claude / "settings.json"
     write_json(settings, NATIVE)
@@ -135,7 +172,26 @@ def test_a_native_profile_keeps_the_vendors_credential(sandbox):
 
     data = read_json(settings)
     assert data["env"]["ANTHROPIC_AUTH_TOKEN"] == "sk-the-vendors-own-key"
-    assert not list(claude.glob("settings.json.bak.*"))
+    assert data["env"]["ANTHROPIC_API_KEY"] == ""
+
+
+def test_a_native_profile_moves_an_api_key_to_the_auth_token(sandbox):
+    env, claude = sandbox
+    settings = claude / "settings.json"
+    write_json(settings, {
+        "env": {
+            "ANTHROPIC_BASE_URL": "https://api.minimax.cn/anthropic",
+            "ANTHROPIC_API_KEY": "sk-the-vendors-own-key",
+            "ANTHROPIC_MODEL": "MiniMax-M3.1-Flash",
+        },
+    })
+
+    out = source(env, "reconcile_active_settings")
+    assert out.returncode == 0, out.stderr
+
+    data = read_json(settings)
+    assert data["env"]["ANTHROPIC_AUTH_TOKEN"] == "sk-the-vendors-own-key"
+    assert data["env"]["ANTHROPIC_API_KEY"] == ""
 
 
 def test_a_profile_that_is_already_right_is_left_alone(sandbox):
@@ -145,6 +201,7 @@ def test_a_profile_that_is_already_right_is_left_alone(sandbox):
         "env": {
             "ANTHROPIC_BASE_URL": "http://127.0.0.1:4000",
             "ANTHROPIC_AUTH_TOKEN": "sk-ccp-litellm-local",
+            "ANTHROPIC_API_KEY": "",
         },
     })
 

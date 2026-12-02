@@ -310,7 +310,8 @@ def read_token(provider: dict) -> str | None:
                 import json as _j
 
                 doc = _j.loads(pf.read_text())
-                t = (doc.get("env") or {}).get("ANTHROPIC_AUTH_TOKEN")
+                env = doc.get("env") or {}
+                t = env.get("ANTHROPIC_AUTH_TOKEN") or env.get("ANTHROPIC_API_KEY")
                 if t and "YOUR_" not in t:
                     return t
             except Exception:

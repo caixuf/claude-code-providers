@@ -402,14 +402,24 @@ def main(argv: list[str] | None = None) -> int:
     active_model = None
     active_base = None
     active_token = None
+    active_auth: list[str] = []
     try:
         settings = json.loads(Path(args.settings).expanduser().read_text(encoding="utf-8"))
         env = settings.get("env") or {}
         active_model = env.get("ANTHROPIC_MODEL")
         active_base = env.get("ANTHROPIC_BASE_URL")
-        active_token = env.get("ANTHROPIC_AUTH_TOKEN")
+        active_auth = [
+            key for key in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN") if env.get(key)
+        ]
+        active_token = env.get("ANTHROPIC_AUTH_TOKEN") or env.get("ANTHROPIC_API_KEY")
     except (OSError, ValueError):
         pass
+    if len(active_auth) > 1:
+        warnings.append(
+            "the active profile sets both ANTHROPIC_API_KEY and ANTHROPIC_AUTH_TOKEN; "
+            "Claude Code warns that auth may not work as expected — `ccp sync` moves it "
+            "to the single API-key spelling"
+        )
     if (
         active_model
         and active_model not in served

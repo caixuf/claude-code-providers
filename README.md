@@ -44,10 +44,11 @@ curated for.
 `aiweber/` is an Anthropic-native relay at `user-api-01.aiweber.com`. It is
 curated to **Claude Sonnet 5.5** and **Haiku 5.5** only: the endpoint accepts
 Opus/Fable, but this account is a Sonnet budget, so every Claude Code tier stays
-on Sonnet except the Haiku slot. Its profile carries both
-`ANTHROPIC_AUTH_TOKEN` and `ANTHROPIC_API_KEY` — Claude Code sends the first as
-`Authorization: Bearer` and the second as `x-api-key`, and a strict relay may
-prefer the latter over a stale value exported by the shell.
+on Sonnet except the Haiku slot. Its profile carries one real credential,
+`ANTHROPIC_AUTH_TOKEN` (sent as `Authorization: Bearer`), and sets
+`ANTHROPIC_API_KEY` to an empty string. The empty value is deliberate: it
+shadows a stale key exported by the shell, so Claude Code sees only one auth
+method and does not warn that both are set.
 
 ---
 
