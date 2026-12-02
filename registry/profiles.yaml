@@ -74,6 +74,22 @@ profiles:
       sonnet:  {model: MiniMax-M3}
       haiku:   {model: MiniMax-M3}
 
+  # ── AIWeber Claude relay (user-api-01.aiweber.com) ─────────────────────
+  # Anthropic-native relay. It accepts the latest Sonnet directly but politely
+  # downgrades the old 4.6 id to Sonnet 5, so only the current Sonnet 5.5 and
+  # Haiku 5.5 are exposed. Every tier is Sonnet/Haiku on purpose: this account
+  # is not meant to spend on Opus/Fable by a stray `/model opus`.
+  aiweber:
+    provider: aiweber
+    native: true
+    primary_tier: default
+    tiers:
+      default: {model: claude-sonnet-5-5}
+      opus:    {model: claude-sonnet-5-5}
+      fable:   {model: claude-sonnet-5-5}
+      sonnet:  {model: claude-sonnet-5-5}
+      haiku:   {model: claude-haiku-5-5}
+
   # ── OpenCode Go (opencode.ai) ──────────────────────────────────────────
   # A flat $10/month subscription, not a per-token gateway. DeepSeek V4.1
   # Flash alone gets 34,670 requests per 5 hours and 69,330 per month, which

@@ -1,6 +1,7 @@
 {
   "env": {
     "ANTHROPIC_AUTH_TOKEN": "YOUR_TRAE_API_KEY",
+    "ANTHROPIC_API_KEY": "YOUR_TRAE_API_KEY",
     "ANTHROPIC_BASE_URL": "http://127.0.0.1:4100",
     "ANTHROPIC_MODEL": "DeepSeek-V4.1-Flash",
     "ANTHROPIC_DEFAULT_OPUS_MODEL": "DeepSeek-V4.1-Flash",

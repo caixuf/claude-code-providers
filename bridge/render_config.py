@@ -828,7 +828,12 @@ def render_profile(
 
     auth = MASTER_KEY if not native else "YOUR_" + spec["provider"].split("-")[0].upper() + "_API_KEY"
     env = {
+        # Claude Code sends ANTHROPIC_AUTH_TOKEN as `Authorization: Bearer` and
+        # a host-level ANTHROPIC_API_KEY as `x-api-key`. A strict relay can
+        # prefer x-api-key, so both must carry this profile's credential;
+        # otherwise a stale value exported by the shell wins with a 401.
         "ANTHROPIC_AUTH_TOKEN": auth,
+        "ANTHROPIC_API_KEY": auth,
         "ANTHROPIC_BASE_URL": _base_url(pname, providers, native),
         "ANTHROPIC_MODEL": fmt(primary),
         "ANTHROPIC_DEFAULT_OPUS_MODEL": fmt("opus"),

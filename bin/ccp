@@ -378,6 +378,7 @@ strip_ccp_settings() {
     jq 'del(.model)
         | del(.env.ANTHROPIC_BASE_URL,
               .env.ANTHROPIC_AUTH_TOKEN,
+              .env.ANTHROPIC_API_KEY,
               .env.ANTHROPIC_MODEL,
               .env.ANTHROPIC_DEFAULT_OPUS_MODEL,
               .env.ANTHROPIC_DEFAULT_FABLE_MODEL,
@@ -399,7 +400,7 @@ data.pop("model", None)
 env = data.get("env")
 if isinstance(env, dict):
     for key in (
-        "ANTHROPIC_BASE_URL", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_MODEL",
+        "ANTHROPIC_BASE_URL", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_API_KEY", "ANTHROPIC_MODEL",
         "ANTHROPIC_DEFAULT_OPUS_MODEL", "ANTHROPIC_DEFAULT_FABLE_MODEL",
         "ANTHROPIC_DEFAULT_SONNET_MODEL", "ANTHROPIC_DEFAULT_HAIKU_MODEL",
         "ANTHROPIC_SMALL_FAST_MODEL", "CLAUDE_CODE_MAX_CONTEXT_TOKENS",
@@ -1141,11 +1142,38 @@ fill_placeholder_credential() {
   local live="$PROVIDERS_DIR/$base"
   [ -f "$live" ] || return 0
   command -v jq >/dev/null 2>&1 || return 0
-  local tok
+  local tok api_tok base_url
   tok=$(jq -r '.env.ANTHROPIC_AUTH_TOKEN // empty' "$live" 2>/dev/null)
+  api_tok=$(jq -r '.env.ANTHROPIC_API_KEY // empty' "$live" 2>/dev/null)
+  base_url=$(jq -r '.env.ANTHROPIC_BASE_URL // empty' "$live" 2>/dev/null)
+
+  # A bridged profile's credential is the bridge's master key. Do not pull a
+  # vendor key from proxy.env for x-api-key here; Claude Code sends both
+  # headers and the bridge normalises them. Just mirror the existing token.
+  if [[ "$base_url" =~ (127\.0\.0\.1|localhost):(4000|4001) ]]; then
+    case "$api_tok" in
+      ""|YOUR_*)
+        case "$tok" in
+          ""|YOUR_*) return 0 ;;
+        esac
+        local btmp
+        btmp=$(mktemp)
+        if jq --arg t "$tok" '.env.ANTHROPIC_API_KEY = $t' "$live" > "$btmp" 2>/dev/null && mv "$btmp" "$live"; then
+          echo -e "  \033[33m~ Filled $name's bridge x-api-key from AUTH_TOKEN\033[0m"
+        else
+          rm -f "$btmp"
+        fi
+        ;;
+    esac
+    return 0
+  fi
+
   case "$tok" in
     ""|YOUR_*) : ;;
-    *) return 0 ;;  # a real credential is already there
+    *) case "$api_tok" in
+         ""|YOUR_*) : ;;
+         *) return 0 ;;  # both real credentials are already there
+       esac ;;
   esac
   local repo_dir py_bin real
   repo_dir=$(ccp_repo_dir)
@@ -1157,7 +1185,7 @@ fill_placeholder_credential() {
   fi
   local tmp
   tmp=$(mktemp)
-  if jq --arg t "$real" '.env.ANTHROPIC_AUTH_TOKEN = $t' "$live" > "$tmp" 2>/dev/null && mv "$tmp" "$live"; then
+  if jq --arg t "$real" '.env.ANTHROPIC_AUTH_TOKEN = $t | .env.ANTHROPIC_API_KEY = $t' "$live" > "$tmp" 2>/dev/null && mv "$tmp" "$live"; then
     echo -e "  \033[33m~ Filled $name's credential from proxy.env\033[0m"
   else
     rm -f "$tmp"
@@ -1208,6 +1236,10 @@ sync_providers() {
       # Reconcile: refresh only the registry-derived context fields, keep
       # the user's own keys (tokens, extra settings) intact.
       reconcile_profile "$base" "$name" "$ex" && reconciled=$((reconciled + 1))
+      # A template can gain a credential key (ANTHROPIC_API_KEY) without any
+      # other field changing; reconcile ignores credential keys, so fill it
+      # explicitly or the live profile keeps sending a stale shell value.
+      fill_placeholder_credential "$base" "$name"
     fi
   done
 

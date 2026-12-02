@@ -120,6 +120,15 @@ PROVIDERS = {
         },
         "max_output_default": None,
     },
+    "aiweber": {
+        # A hand-curated Anthropic-native relay. Its /v1/models is not a
+        # usable catalogue, so `manual: true` preserves registry/models.yaml
+        # across `ccp discover` instead of wiping the provider.
+        "api_base": "https://user-api-01.aiweber.com",
+        "endpoint_kind": "anthropic",
+        "auth_env": "AIWEBER_API_KEY",
+        "manual": True,
+    },
     # ── OpenCode Go (opencode.ai) ───────────────────────────────────────
     # A flat $10/month subscription with per-model request limits, not a
     # per-token gateway: DeepSeek V4.1 Flash alone gets 34,670 requests per
@@ -620,6 +629,14 @@ def build(only: str | None) -> dict:
 
     for pname, pdef in PROVIDERS.items():
         if only and pname != only:
+            continue
+        if pdef.get("manual"):
+            # The relay's /v1/models is not an entitlement list (it answers
+            # "hiService Unavailable"); keep the hand-curated rows in
+            # registry/models.yaml instead of probing it.
+            by_prov[pname] = provider_block(
+                pname, pdef, existing_by_prov.get(pname) or []
+            )
             continue
         token = read_token(pdef)
         raw = None

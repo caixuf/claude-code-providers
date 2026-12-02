@@ -461,7 +461,40 @@ def test_bridged_profiles_still_use_alias_and_1m_marker():
     assert env["ANTHROPIC_BASE_URL"] == "http://127.0.0.1:4000"
 
 
-def test_group_profile_names_groups_and_advertises_the_chain_window():
+def test_aiweber_is_a_sonnet_only_native_relay():
+    """The relay is curated to the models this account may spend on.
+
+    Its endpoint accepts Opus/Fable, but the account is a Sonnet budget; every
+    tier must stay on Sonnet 5.5 and only Haiku 5.5 may take the fast slot.
+    """
+    doc, profiles = _load()
+    spec = profiles["profiles"]["aiweber"]
+    assert spec["native"] is True
+    assert spec["provider"] == "aiweber"
+    assert {t["model"] for t in spec["tiers"].values()} == {
+        "claude-sonnet-5-5", "claude-haiku-5-5"
+    }
+    assert spec["tiers"]["opus"]["model"] == "claude-sonnet-5-5"
+
+    known = {m for (p, m) in render_config.index_models(doc)[0]
+             if p == "aiweber"}
+    assert {"claude-sonnet-5-5", "claude-haiku-5-5"} <= known
+    assert "claude-sonnet-4-6" not in known, "relay silently downgrades it"
+
+
+def test_aiweber_profile_carries_both_anthropic_headers():
+    """A strict relay may prefer x-api-key; a stale shell key must not win."""
+    doc, profiles = _load()
+    models, providers = render_config.index_models(doc)
+    env = json.loads(render_config.render_profile(
+        "aiweber", profiles["profiles"]["aiweber"], models, providers,
+        render_config._alias_index(profiles), profiles
+    ))["env"]
+    assert env["ANTHROPIC_AUTH_TOKEN"] == env["ANTHROPIC_API_KEY"]
+    assert env["ANTHROPIC_MODEL"] == "claude-sonnet-5-5"
+    assert env["ANTHROPIC_DEFAULT_OPUS_MODEL"] == "claude-sonnet-5-5"
+
+
     """The `groups` profile is the bridge abstraction Claude Code can stay on.
 
     Its tiers are routing-group names, not model ids. The `[1m]` marker follows

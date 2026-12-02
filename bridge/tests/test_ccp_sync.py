@@ -77,6 +77,37 @@ def read_json(path):
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def test_a_native_profile_that_gains_api_key_is_filled_too(sandbox):
+    """Claude Code sends both Authorization and x-api-key.
+
+    A template can gain ANTHROPIC_API_KEY without any other field changing;
+    `ccp sync` must fill both from proxy.env, or a strict relay sees the stale
+    shell x-api-key and answers 401.
+    """
+    env, claude = sandbox
+    providers = claude / "providers"
+    providers.mkdir()
+    live = providers / "aiweber.json"
+    write_json(live, {
+        "model": "claude-sonnet-5-5",
+        "env": {
+            "ANTHROPIC_BASE_URL": "https://user-api-01.aiweber.com",
+            "ANTHROPIC_AUTH_TOKEN": "YOUR_AIWEBER_API_KEY",
+            "ANTHROPIC_API_KEY": "YOUR_AIWEBER_API_KEY",
+            "ANTHROPIC_MODEL": "claude-sonnet-5-5",
+        },
+    })
+    cfg = claude.parent / ".config" / "litellm"
+    cfg.mkdir(parents=True)
+    (cfg / "proxy.env").write_text("AIWEBER_API_KEY=real-key\n")
+
+    out = source(env, "fill_placeholder_credential aiweber.json aiweber")
+    assert out.returncode == 0, out.stderr
+    data = read_json(live)
+    assert data["env"]["ANTHROPIC_AUTH_TOKEN"] == "real-key"
+    assert data["env"]["ANTHROPIC_API_KEY"] == "real-key"
+
+
 def test_the_live_profile_gets_the_bridge_credential(sandbox):
     env, claude = sandbox
     settings = claude / "settings.json"

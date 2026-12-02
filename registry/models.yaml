@@ -132,3 +132,27 @@ providers:
         endpoint_kind: anthropic
         aliases: []
         tiers: []
+  - name: aiweber
+    api_base: https://user-api-01.aiweber.com
+    endpoint_kind: anthropic
+    auth_env: AIWEBER_API_KEY
+    models:
+      # Latest Sonnet, and the only expensive family this relay is trusted
+      # with. The relay accepts claude-sonnet-4-6 but silently answers as
+      # claude-sonnet-5, so the old id is not advertised.
+      - name: claude-sonnet-5-5
+        ctx: 1000000
+        max_output: 128000
+        vision: true
+        system_array: null
+        endpoint_kind: anthropic
+        aliases: []
+        tiers: []
+      - name: claude-haiku-5-5
+        ctx: 1000000
+        max_output: 128000
+        vision: true
+        system_array: null
+        endpoint_kind: anthropic
+        aliases: []
+        tiers: []

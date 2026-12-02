@@ -29,6 +29,7 @@ conversation state. The rules that keep it that way are in
 | :--- | :--- | :--- | :--- |
 | `deepseek/` | `deepseek-flash` | native Anthropic | 1M context |
 | `minimax/` | `MiniMax-M3.1-Flash` | native Anthropic | M3 as the fast tiers |
+| `aiweber/` | `claude-sonnet-5-5` | native Anthropic | Sonnet 5.5 / Haiku 5.5, 1M |
 | `opencode/` | `deepseek-v4.1-flash` | bridged → LiteLLM | OpenCode Go subscription |
 | `trae/` | `DeepSeek-V4.1-Flash` | local adapter `:4100` | text-only default; GLM/豆包 extras |
 | `qpcmqam/` | `gpt-6.1-terra` | bridged → LiteLLM | personal relay |
@@ -39,6 +40,14 @@ Several folders start on the same underlying model. That is intentional: same
 model, different pipe, price, quota and latency. The picker is organised by
 **provider**, and each provider exposes only the models this account was
 curated for.
+
+`aiweber/` is an Anthropic-native relay at `user-api-01.aiweber.com`. It is
+curated to **Claude Sonnet 5.5** and **Haiku 5.5** only: the endpoint accepts
+Opus/Fable, but this account is a Sonnet budget, so every Claude Code tier stays
+on Sonnet except the Haiku slot. Its profile carries both
+`ANTHROPIC_AUTH_TOKEN` and `ANTHROPIC_API_KEY` — Claude Code sends the first as
+`Authorization: Bearer` and the second as `x-api-key`, and a strict relay may
+prefer the latter over a stale value exported by the shell.
 
 ---
 
@@ -81,6 +90,7 @@ ccp omp login
 ```bash
 ccp                                  # list providers; * marks the active one
 ccp opencode                         # switch to the OpenCode Go subscription
+ccp aiweber                          # Claude relay: Sonnet 5.5 by default
 ccp -m opencode-deepseek-v4.1-flash  # switch model within the current provider
 ccp groups                           # stay on main/pro/flash routing groups
 ccp groups pro                       # start on the deliberate `pro` group
