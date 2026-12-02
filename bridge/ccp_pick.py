@@ -34,6 +34,7 @@ import argparse
 import hashlib
 import json
 import pathlib
+import re
 import sys
 import time
 import urllib.error
@@ -443,9 +444,17 @@ def _same_model(served: str, asked: str) -> bool:
         x = x.strip()
         if x.lower().endswith("[1m]"):
             x = x[:-4]
-        return x.lower()
+        x = x.lower().replace(".", "-").replace("_", "-")
+        # Ark echoes a dated build (`deepseek-v4-1-flash-261017`,
+        # `deepseek-v4-pro-ga-260813`) for the alias that was asked for.
+        x = re.sub(r"-ga-\d{6}$", "", x)
+        x = re.sub(r"-\d{6}$", "", x)
+        return x
     a, b = norm(asked), norm(served)
     if a == b:
+        return True
+    # `ark-code-latest` is an auto-routing alias; the plan answers `auto`.
+    if {a, b} == {"ark-code-latest", "auto"}:
         return True
     # LiteLLM prefixes entries (`openai/qpcmqam/gpt-6.1-sol`) and
     # the registry may prefix them too (`deepseek/deepseek-v4.1-flash`), while

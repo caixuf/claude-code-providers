@@ -150,6 +150,26 @@ profiles:
       sonnet:  {model: DeepSeek-V4.1-Flash}
       haiku:   {model: DeepSeek-V4.1-Flash}
 
+  # ── Volcano Ark Agent Plan (ark.cn-beijing.volces.com) ────────────────
+  # Anthropic-compatible at /api/plan; the OpenAI-compatible sibling is
+  # /api/plan/v3. This key is a plan key, not the standard Coding Plan key:
+  # /api/coding answers 401 with it, while /api/plan/v1/messages works.
+  #
+  # A direct native profile, so it can replace the Trae adapter/JWT path. The
+  # four explicit models mirror the Trae catalogue; `ark-code-latest` is the
+  # plan's auto-routing alias. Only the 1M-capable tiers get the `[1m]` marker.
+  ark:
+    provider: ark
+    native: true
+    primary_tier: default
+    long_context: true
+    tiers:
+      default: {model: deepseek-v4.1-flash}
+      opus:    {model: deepseek-v4.1-flash}
+      fable:   {model: deepseek-v4.1-flash}
+      sonnet:  {model: deepseek-v4.1-flash}
+      haiku:   {model: glm-5.3-flash}
+
   # ── qpcmqam relay (ai.qpcmqam.cn) ─────────────────────────────────────
   # A personal OpenAI-compatible relay. Bridged, not native: it speaks Chat
   # Completions, so it renders through LiteLLM like opencode.

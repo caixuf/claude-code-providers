@@ -440,7 +440,7 @@ def test_native_profiles_carry_the_1m_marker_only_when_opted_in():
         name for name, spec in profiles["profiles"].items()
         if spec.get("native") and spec.get("long_context")
     }
-    assert opted_in == {"aiweber"}
+    assert opted_in == {"aiweber", "ark"}
     for name, spec in profiles["profiles"].items():
         if not spec.get("native"):
             continue
@@ -529,6 +529,33 @@ def test_aiweber_profile_carries_the_relay_key_once():
     assert env["ANTHROPIC_MODEL"] == "claude-sonnet-5-5[1m]"
     assert env["ANTHROPIC_DEFAULT_OPUS_MODEL"] == "claude-sonnet-5-5[1m]"
     assert env["ANTHROPIC_DEFAULT_HAIKU_MODEL"] == "claude-haiku-5-5[1m]"
+
+
+def test_ark_is_a_native_volcano_plan_provider():
+    """The plan key speaks Anthropic at /api/plan, so no Trae adapter is needed."""
+    doc, profiles = _load()
+    spec = profiles["profiles"]["ark"]
+    assert spec["native"] is True
+    assert spec["provider"] == "ark"
+    assert spec["long_context"] is True
+    assert spec["tiers"]["default"]["model"] == "deepseek-v4.1-flash"
+    assert spec["tiers"]["haiku"]["model"] == "glm-5.3-flash"
+
+    models, providers = render_config.index_models(doc)
+    assert providers["ark"]["api_base"] == "https://ark.cn-beijing.volces.com/api/plan"
+    assert providers["ark"]["auth_env"] == "ARK_API_KEY"
+    known = {m for (p, m) in models if p == "ark"}
+    assert {
+        "ark-code-latest", "deepseek-v4.1-flash", "doubao-seed-2.1-pro",
+        "doubao-seed-evolving", "glm-5.3-flash",
+    } <= known
+
+    env = json.loads(render_config.render_profile(
+        "ark", spec, models, providers, render_config._alias_index(profiles), profiles
+    ))["env"]
+    assert env["ANTHROPIC_BASE_URL"] == "https://ark.cn-beijing.volces.com/api/plan"
+    assert env["ANTHROPIC_MODEL"] == "deepseek-v4.1-flash[1m]"
+    assert env["ANTHROPIC_DEFAULT_HAIKU_MODEL"] == "glm-5.3-flash[1m]"
 
 
 def test_group_profile_names_groups_and_advertises_the_chain_window():

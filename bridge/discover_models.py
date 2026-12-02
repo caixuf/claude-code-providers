@@ -129,6 +129,15 @@ PROVIDERS = {
         "auth_env": "AIWEBER_API_KEY",
         "manual": True,
     },
+    "ark": {
+        # Volcano Ark Agent Plan. The Anthropic endpoint is /api/plan; the
+        # catalogue is OpenAI-shaped at /api/plan/v3/models and carries no
+        # context/vision facts, so keep the curated rows.
+        "api_base": "https://ark.cn-beijing.volces.com/api/plan",
+        "endpoint_kind": "anthropic",
+        "auth_env": "ARK_API_KEY",
+        "manual": True,
+    },
     # ── OpenCode Go (opencode.ai) ───────────────────────────────────────
     # A flat $10/month subscription with per-model request limits, not a
     # per-token gateway: DeepSeek V4.1 Flash alone gets 34,670 requests per

@@ -156,3 +156,52 @@ providers:
         endpoint_kind: anthropic
         aliases: []
         tiers: []
+  - name: ark
+    api_base: https://ark.cn-beijing.volces.com/api/plan
+    endpoint_kind: anthropic
+    auth_env: ARK_API_KEY
+    models:
+      # The plan's auto-routing alias. It answers as `auto`, so the context is
+      # pinned to the smallest plausible member rather than promising 1M.
+      - name: ark-code-latest
+        ctx: 200000
+        max_output: 16000
+        vision: null
+        system_array: null
+        endpoint_kind: anthropic
+        aliases: []
+        tiers: []
+      # The four models that replace the Trae catalogue. deepseek's row stays
+      # text-only; the Doubao rows and GLM Flash carry vision.
+      - name: deepseek-v4.1-flash
+        ctx: 1000000
+        max_output: 32000
+        vision: false
+        system_array: null
+        endpoint_kind: anthropic
+        aliases: []
+        tiers: []
+      - name: doubao-seed-2.1-pro
+        ctx: 570000
+        max_output: 16000
+        vision: true
+        system_array: null
+        endpoint_kind: anthropic
+        aliases: []
+        tiers: []
+      - name: doubao-seed-evolving
+        ctx: 184000
+        max_output: 16000
+        vision: true
+        system_array: null
+        endpoint_kind: anthropic
+        aliases: []
+        tiers: []
+      - name: glm-5.3-flash
+        ctx: 1000000
+        max_output: 16000
+        vision: true
+        system_array: null
+        endpoint_kind: anthropic
+        aliases: []
+        tiers: []

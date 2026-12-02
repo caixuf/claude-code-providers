@@ -32,6 +32,7 @@ conversation state. The rules that keep it that way are in
 | `aiweber/` | `claude-sonnet-5-5` | native Anthropic | Sonnet 5.5 / Haiku 5.5, 1M |
 | `opencode/` | `deepseek-v4.1-flash` | bridged → LiteLLM | OpenCode Go subscription |
 | `trae/` | `DeepSeek-V4.1-Flash` | local adapter `:4100` | text-only default; GLM/豆包 extras |
+| `ark/` | `deepseek-v4.1-flash` | native Anthropic | Volcano Ark plan; auto + Doubao/GLM |
 | `qpcmqam/` | `gpt-6.1-terra` | bridged → LiteLLM | personal relay |
 | `groups/` | `main` | bridged → LiteLLM | `main` / `pro` / `flash` routing groups |
 | `omp-opencode/` | `opencode-go/deepseek-v4.1-flash` | omp gateway `:4010` | dynamic, after `ccp omp` |
@@ -55,6 +56,13 @@ Claude Code only enables its 1M-context path when the model id carries the
 `context-1m` beta header instead. `aiweber` opts in with
 `long_context: true`, so a native 1M model keeps the marker (and the 1M
 window) while the relay still sees the bare id.
+
+`ark/` is Volcano Ark's Agent Plan, reached natively at
+`ark.cn-beijing.volces.com/api/plan` (Anthropic protocol). Its OpenAI-shaped
+sibling is `/api/plan/v3`; the standard Coding Plan's `/api/coding` endpoint
+uses a different key type and answers 401 here. `ark-code-latest` is the
+plan's auto-routing alias, while the explicit DeepSeek/GLM/Doubao models
+mirror the old Trae catalogue without the local adapter or JWT.
 
 ---
 
@@ -98,6 +106,7 @@ ccp omp login
 ccp                                  # list providers; * marks the active one
 ccp opencode                         # switch to the OpenCode Go subscription
 ccp aiweber                          # Claude relay: Sonnet 5.5 by default
+ccp ark                              # Volcano Ark plan: DeepSeek/GLM/Doubao
 ccp -m opencode-deepseek-v4.1-flash  # switch model within the current provider
 ccp groups                           # stay on main/pro/flash routing groups
 ccp groups pro                       # start on the deliberate `pro` group

@@ -73,6 +73,7 @@ def test_get_configured_models_specific_target():
     assert {c["provider"] for c in found} <= {
         "trae",
         "opencode",
+        "ark",
     }
 
 
@@ -341,6 +342,12 @@ def test_native_providers_are_probed_not_skipped():
     assert {c["wire_name"] for c in aiweber} == {
         "claude-sonnet-5-5", "claude-haiku-5-5"}
     assert all(c["native"] for c in aiweber)
+
+    ark = get_configured_models(target="ark")
+    assert {c["wire_name"] for c in ark} == {
+        "ark-code-latest", "deepseek-v4.1-flash", "doubao-seed-2.1-pro",
+        "doubao-seed-evolving", "glm-5.3-flash"}
+    assert all(c["native"] for c in ark)
 
 
 def test_bridged_providers_use_the_alias_litellm_accepts():

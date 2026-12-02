@@ -177,6 +177,15 @@ def test_native_models_get_the_1m_marker_only_with_long_context():
     assert rc == 0
     assert kv(out)["MODEL"] == "claude-sonnet-5-5[1m]"
 
+    rc, out, _ = run("resolve", "ark", "deepseek-v4.1-flash")
+    assert rc == 0
+    assert kv(out)["MODEL"] == "deepseek-v4.1-flash[1m]"
+
+    rc, out, _ = run("resolve", "ark", "doubao-seed-2.1-pro")
+    assert rc == 0
+    assert kv(out)["MODEL"] == "doubao-seed-2.1-pro"
+    assert "[1m]" not in kv(out)["MODEL"]
+
     rc, out, _ = run("resolve", "trae", "DeepSeek-V4.1-Flash")
     assert rc == 0
     assert kv(out)["MODEL"] == "DeepSeek-V4.1-Flash"
@@ -287,6 +296,12 @@ def test_same_model_tolerates_the_1m_marker_and_case():
     assert cp._same_model("opencode-deepseek-v4.1-flash[1m]", "opencode-deepseek-v4.1-flash")
     assert cp._same_model("DeepSeek-V4.1-Flash", "deepseek-v4.1-flash")
     assert cp._same_model("openai/deepseek-v4.1-flash", "deepseek-v4.1-flash")
+    # Ark answers an alias with the dated build it routed to.
+    assert cp._same_model("deepseek-v4-1-flash-261017", "deepseek-v4.1-flash[1m]")
+    assert cp._same_model("deepseek-v4-pro-ga-260813", "deepseek-v4-pro")
+    assert cp._same_model("glm-5-3-flash-260828", "glm-5.3-flash")
+    # Its auto alias answers as `auto`, not as the alias.
+    assert cp._same_model("auto", "ark-code-latest")
 
 
 def test_same_model_rejects_a_different_model():
