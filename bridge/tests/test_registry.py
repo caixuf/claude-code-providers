@@ -427,12 +427,20 @@ def test_native_profile_sends_the_upstream_model_id_not_the_alias():
         assert "trae-deepseek" not in env[key], f"{key} leaks the ccp alias upstream: {env[key]}"
 
 
-def test_native_profile_never_carries_the_1m_marker():
-    """`[1m]` is stripped by the watchdog on the bridged path; a native endpoint
-    has no watchdog, and a strict one rejects the suffixed id outright."""
+def test_native_profiles_carry_the_1m_marker_only_when_opted_in():
+    """Claude Code strips `[1m]` before the request and sends the beta header.
+
+    A native relay that honours that beta can opt in; the others must keep
+    bare ids, because they have not promised a 1M window.
+    """
     doc, profiles = _load()
     models, providers = render_config.index_models(doc)
     alias_idx = render_config._alias_index(profiles)
+    opted_in = {
+        name for name, spec in profiles["profiles"].items()
+        if spec.get("native") and spec.get("long_context")
+    }
+    assert opted_in == {"aiweber"}
     for name, spec in profiles["profiles"].items():
         if not spec.get("native"):
             continue
@@ -441,7 +449,10 @@ def test_native_profile_never_carries_the_1m_marker():
         )["env"]
         for key, value in env.items():
             if key.endswith("MODEL") or key == "ANTHROPIC_MODEL":
-                assert "[1m]" not in value, f"{name}.{key} carries [1m]: {value}"
+                if name in opted_in:
+                    assert "[1m]" in value, f"{name}.{key} lost [1m]: {value}"
+                else:
+                    assert "[1m]" not in value, f"{name}.{key} carries [1m]: {value}"
 
 
 def test_bridged_profiles_still_use_alias_and_1m_marker():
@@ -471,6 +482,7 @@ def test_aiweber_is_a_sonnet_only_native_relay():
     spec = profiles["profiles"]["aiweber"]
     assert spec["native"] is True
     assert spec["provider"] == "aiweber"
+    assert spec.get("long_context") is True
     assert {t["model"] for t in spec["tiers"].values()} == {
         "claude-sonnet-5-5", "claude-haiku-5-5"
     }
@@ -514,8 +526,9 @@ def test_aiweber_profile_carries_the_relay_key_once():
     ))["env"]
     assert env["ANTHROPIC_AUTH_TOKEN"] == "YOUR_AIWEBER_API_KEY"
     assert env["ANTHROPIC_API_KEY"] == ""
-    assert env["ANTHROPIC_MODEL"] == "claude-sonnet-5-5"
-    assert env["ANTHROPIC_DEFAULT_OPUS_MODEL"] == "claude-sonnet-5-5"
+    assert env["ANTHROPIC_MODEL"] == "claude-sonnet-5-5[1m]"
+    assert env["ANTHROPIC_DEFAULT_OPUS_MODEL"] == "claude-sonnet-5-5[1m]"
+    assert env["ANTHROPIC_DEFAULT_HAIKU_MODEL"] == "claude-haiku-5-5[1m]"
 
 
 def test_group_profile_names_groups_and_advertises_the_chain_window():

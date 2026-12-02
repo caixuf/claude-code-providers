@@ -751,12 +751,11 @@ def render_profile(
 
     # A native profile talks to the provider directly: there is no bridge to
     # translate the name it sends, so it must send the UPSTREAM model id and
-    # never the alias or the `[1m]` suffix. Both are ccp inventions that exist
-    # only because the watchdog strips them on the bridged path — a strict
-    # native endpoint answers `model "<id>[1m]" not found`.
-    # deepseek/minimax only appeared to work because their tiers happen to use
-    # ids with no alias; those profiles were silently one rename away from
-    # breaking.
+    # never an alias. The `[1m]` marker is special: Claude Code removes it
+    # before sending and adds the context-1m beta header instead, so a native
+    # relay that supports the beta can opt in with `long_context: true`.
+    # Without that opt-in the marker is still withheld, because an endpoint
+    # that does not know the beta should not be handed a 1M promise.
     native = spec.get("native", False)
 
     def claude_name(mname: str) -> str:
@@ -812,8 +811,13 @@ def render_profile(
         resolved[tier] = {
             "display": display,
             "ctx": ctx,
-            # the bracketed spelling is a bridged-path convention only
-            "bracketed": (not native) and (ctx or 0) >= 1_000_000,
+            # Claude Code treats `[1m]` as the switch for its 1M-context path:
+            # it strips the marker from the model id and adds the context-1m
+            # beta header. Bridged profiles have always used it. A native
+            # endpoint normally must not see it, but a provider whose relay
+            # supports the beta can opt in with `long_context: true`.
+            "bracketed": (ctx or 0) >= 1_000_000
+                          and (not native or bool(spec.get("long_context"))),
         }
 
     primary = spec.get("primary_tier", "default")

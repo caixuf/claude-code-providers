@@ -335,6 +335,13 @@ def test_native_providers_are_probed_not_skipped():
         "Doubao-Seed-Evolving", "glm-5.3-flashx"}
     assert all(c["native"] for c in trae)
 
+    aiweber = get_configured_models(target="aiweber")
+    # Its profile opts into the long-context marker, but the probe calls the
+    # relay directly, with no Claude Code client to strip it.
+    assert {c["wire_name"] for c in aiweber} == {
+        "claude-sonnet-5-5", "claude-haiku-5-5"}
+    assert all(c["native"] for c in aiweber)
+
 
 def test_bridged_providers_use_the_alias_litellm_accepts():
     """Bridged goes through LiteLLM, which only knows the alias — `[1m]` included."""

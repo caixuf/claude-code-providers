@@ -418,14 +418,10 @@ def main(argv: list[str] | None = None) -> int:
         warnings.append(
             "the active profile sets both ANTHROPIC_API_KEY and ANTHROPIC_AUTH_TOKEN; "
             "Claude Code warns that auth may not work as expected — `ccp sync` moves it "
-            "to the single API-key spelling"
+            "to a single auth variable"
         )
-    if (
-        active_model
-        and active_model not in served
-        and active_model not in dynamic_models
-        and not bridge_notes
-    ):
+    served_families = {model_family(m) for m in served | dynamic_models}
+    if active_model and model_family(active_model) not in served_families and not bridge_notes:
         problems.append(f"the active profile asks for {active_model}, which the bridge no longer serves")
     if bridge_auth.is_bridge_url(active_base) and active_token != master_key:
         warnings.append(
@@ -436,7 +432,7 @@ def main(argv: list[str] | None = None) -> int:
     bots = []
     for cfg in _hermes_configs():
         models = hermes_models(cfg)
-        missing = [] if bridge_notes else [m for m in models if m not in served]
+        missing = [] if bridge_notes else [m for m in models if model_family(m) not in served_families]
         creds = hermes_credentials(cfg)
         bots.append({"config": str(cfg), "models": models, "missing": missing, "credentials": creds})
         for m in missing:

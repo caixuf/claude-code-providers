@@ -50,6 +50,12 @@ on Sonnet except the Haiku slot. Its profile carries one real credential,
 shadows a stale key exported by the shell, so Claude Code sees only one auth
 method and does not warn that both are set.
 
+Claude Code only enables its 1M-context path when the model id carries the
+`[1m]` marker; it strips the marker before the request and sends the
+`context-1m` beta header instead. `aiweber` opts in with
+`long_context: true`, so a native 1M model keeps the marker (and the 1M
+window) while the relay still sees the bare id.
+
 ---
 
 ## Install

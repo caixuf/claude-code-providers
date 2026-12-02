@@ -331,9 +331,15 @@ def provider_wire_name(prov, sel_name: str, upstream: str) -> str:
     included when the window is 1M — that is what the profile sends).
     """
     try:
-        return prov.wire_name(sel_name, upstream)
+        wire = prov.wire_name(sel_name, upstream)
     except Exception:
         return upstream
+    # A native endpoint is called directly by the probe, with no Claude Code
+    # client in front of it to strip the marker and add the beta header. Ask
+    # for the bare id; the context column still reports the real window.
+    if prov.native and wire.endswith("[1m]"):
+        return wire[:-4]
+    return wire
 
 
 

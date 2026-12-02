@@ -122,9 +122,21 @@ def served_names(
     return names
 
 
+def model_family(name: str) -> str:
+    """``foo[1m]`` and ``foo`` are the same model on the wire.
+
+    The marker only asks Claude Code for the long-context path; the client
+    strips it before sending. A template that gained the marker must not make
+    yesterday's bare live profile look dead — `ccp sync` would archive it
+    before it had a chance to reconcile.
+    """
+    return name[:-4] if name.endswith("[1m]") else name
+
+
 def rows_for(providers_dir: Path, served: set[str]) -> list[dict]:
     """One row per installed profile, judged against an already-known set."""
     rows: list[dict] = []
+    served_families = {model_family(m) for m in served}
     for path in sorted(providers_dir.glob("*.json")):
         # A profile ccp generated from a live service (currently `ccp omp`)
         # names that service's models, not the ccp bridge's. Judging it
@@ -134,7 +146,7 @@ def rows_for(providers_dir: Path, served: set[str]) -> list[dict]:
         models = profile_models(path)
         if not models:
             continue
-        missing = [m for m in models if m not in served]
+        missing = [m for m in models if model_family(m) not in served_families]
         rows.append(
             {
                 "profile": path.name,

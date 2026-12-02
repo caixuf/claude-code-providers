@@ -77,6 +77,31 @@ def read_json(path):
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def test_switching_a_model_keeps_the_native_1m_marker(sandbox):
+    """`ccp -m` must not turn a 1M-capable native model back into a 200k one."""
+    env, claude = sandbox
+    providers = claude / "providers"
+    providers.mkdir()
+    profile = {
+        "env": {
+            "ANTHROPIC_BASE_URL": "https://user-api-01.aiweber.com",
+            "ANTHROPIC_AUTH_TOKEN": "k",
+            "ANTHROPIC_MODEL": "claude-sonnet-5-5[1m]",
+        },
+        "model": "claude-sonnet-5-5[1m]",
+    }
+    write_json(providers / "aiweber.json", profile)
+    settings = claude / "settings.json"
+    write_json(settings, profile)
+
+    out = source(env, "set_active_model claude-sonnet-5-5")
+    assert out.returncode == 0, out.stderr
+    data = read_json(settings)
+    assert data["env"]["ANTHROPIC_MODEL"] == "claude-sonnet-5-5[1m]"
+    assert data["model"] == "claude-sonnet-5-5[1m]"
+    assert data["env"]["CLAUDE_CODE_MAX_CONTEXT_TOKENS"] == "1000000"
+
+
 def test_a_native_profile_credential_is_filled_once_from_proxy_env(sandbox):
     """A template carries a placeholder, and the installed profile gets one key.
 

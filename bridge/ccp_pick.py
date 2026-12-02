@@ -188,7 +188,13 @@ class Provider:
             ctx = self.ctx(upstream) or 0
             return f"{upstream}[1m]" if ctx >= ONE_M else upstream
         if self.native:
-            return upstream  # the vendor endpoint wants its own id
+            # The vendor endpoint wants its own id. `[1m]` is a client-side
+            # switch: Claude Code strips it and sends the context-1m beta, so
+            # it is safe only for a native profile that opted into long context.
+            ctx = self.ctx(upstream) or 0
+            if self.profile.get("long_context") and ctx >= ONE_M:
+                return f"{upstream}[1m]"
+            return upstream
         alias = self._alias_for.get(upstream, f"{self.name}-{selectable}")
         ctx = self.ctx(upstream) or 0
         return f"{alias}[1m]" if ctx >= ONE_M else alias
@@ -332,9 +338,13 @@ def verify(provider_name: str, model: str, timeout: float = 45.0) -> tuple[str |
         "messages": [{"role": "user", "content": "hi"}],
     }).encode()
     req = urllib.request.Request(base.rstrip("/") + "/v1/messages", data=body, method="POST")
+    # Some relays sit behind a bot filter that rejects Python's default
+    # `Python-urllib/3.x` with a 403 before the request reaches auth. A probe
+    # is a client; say so.
     for k, v in (("content-type", "application/json"), ("x-api-key", token),
                  ("authorization", "Bearer " + token),
-                 ("anthropic-version", "2023-06-01")):
+                 ("anthropic-version", "2023-06-01"),
+                 ("user-agent", "ccp/1.0")):
         req.add_header(k, v)
     try:
         raw = urllib.request.urlopen(req, timeout=timeout).read()
@@ -401,7 +411,11 @@ def cmd_verify(args: argparse.Namespace) -> int:
         return 1
 
     wire = provider.wire_name(selectable, upstream)
-    served, note = verify(args.provider, wire, timeout=args.timeout)
+    # `verify` sends the name to the endpoint itself, not through Claude Code;
+    # a native `[1m]` marker has to be removed here, exactly as the client
+    # removes it, or the relay is asked for a model literally called `foo[1m]`.
+    probe = wire[:-4] if provider.native and wire.endswith("[1m]") else wire
+    served, note = verify(args.provider, probe, timeout=args.timeout)
 
     if served is None:
         print("UNVERIFIED\t%s\t%s" % (wire, note), file=sys.stderr)

@@ -6,6 +6,7 @@ addressed by the alias that LiteLLM actually accepts. Getting it wrong writes a
 model name the endpoint rejects, and the session only fails later.
 """
 
+import argparse
 import io
 import json
 import os
@@ -166,14 +167,18 @@ def test_bridged_models_get_the_1m_marker_only_when_the_window_is_1m():
     assert p.wire_name(name, upstream) == "demo-demo-small"  # no [1m] under 1M
 
 
-def test_native_models_never_get_the_1m_marker():
-    """Native endpoints never see the watchdog, so `[1m]` would be a literal
-    model name there.
+def test_native_models_get_the_1m_marker_only_with_long_context():
+    """`[1m]` is a client-side switch, not part of the upstream id.
 
-    Trae's window is 1M, so this is the case that matters: the marker looks
-    like it applies and still must not be there.
+    Claude Code strips it and adds the context-1m beta header. A native relay
+    that honours that beta opts in (`aiweber`); the others must stay bare.
     """
+    rc, out, _ = run("resolve", "aiweber", "claude-sonnet-5-5")
+    assert rc == 0
+    assert kv(out)["MODEL"] == "claude-sonnet-5-5[1m]"
+
     rc, out, _ = run("resolve", "trae", "DeepSeek-V4.1-Flash")
+    assert rc == 0
     assert kv(out)["MODEL"] == "DeepSeek-V4.1-Flash"
     assert "[1m]" not in kv(out)["MODEL"]
 
@@ -289,6 +294,22 @@ def test_same_model_rejects_a_different_model():
     assert not cp._same_model("claude-haiku-5.5", "deepseek-flash")
 
 
+def test_verify_strips_a_native_1m_marker(monkeypatch):
+    """A direct check must send the bare id, as Claude Code does."""
+    seen = {}
+
+    def fake_verify(provider, model, timeout=45.0):
+        seen.update(provider=provider, model=model)
+        return model, ""
+
+    monkeypatch.setattr(cp, "verify", fake_verify)
+    rc = cp.cmd_verify(argparse.Namespace(
+        provider="aiweber", model="claude-sonnet-5-5", timeout=1.0
+    ))
+    assert rc == 0
+    assert seen == {"provider": "aiweber", "model": "claude-sonnet-5-5"}
+
+
 def test_verify_cache_key_includes_the_credential(monkeypatch, tmp_path):
     """The same model name can mean different things under different keys.
 
@@ -330,3 +351,24 @@ def test_verify_flags_the_200_with_nothing_in_it(monkeypatch):
     served, note = cp.verify("trae", "q")
     assert served == "q"
     assert "empty" in note
+
+
+def test_verify_identifies_itself_to_a_bot_filter(monkeypatch, tmp_path):
+    """The aiweber relay answers Python's default user-agent with 403."""
+    seen = {}
+
+    def fake_urlopen(req, timeout):
+        seen["ua"] = req.get_header("User-agent")
+        return io.BytesIO(json.dumps({
+            "model": "q",
+            "content": [{"type": "text", "text": "ok"}],
+            "usage": {"output_tokens": 1},
+        }).encode())
+
+    monkeypatch.setattr(cp, "_installed", lambda p: {
+        "ANTHROPIC_BASE_URL": "http://127.0.0.1:1", "ANTHROPIC_AUTH_TOKEN": "k"})
+    monkeypatch.setattr(cp, "VERIFY_CACHE", tmp_path / "v.json")
+    monkeypatch.setattr(cp.urllib.request, "urlopen", fake_urlopen)
+    served, _ = cp.verify("aiweber", "q")
+    assert served == "q"
+    assert seen["ua"] == "ccp/1.0"

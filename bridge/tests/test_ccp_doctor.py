@@ -289,6 +289,39 @@ def test_a_native_profile_is_not_asked_for_the_bridge_key(tmp_path, monkeypatch,
     assert "not the bridge's key" not in out
 
 
+def test_a_bare_active_model_matches_a_bracketed_template(tmp_path, monkeypatch, capsys):
+    """The live settings can lag one `ccp sync` behind the template's marker."""
+    repo = tmp_path / "repo"
+    (repo / "providers").mkdir(parents=True)
+    (repo / "providers" / "aiweber.json.example").write_text(json.dumps({
+        "env": {"ANTHROPIC_MODEL": "claude-sonnet-5-5[1m]"},
+    }))
+    providers = tmp_path / "providers"
+    providers.mkdir()
+    settings = tmp_path / "settings.json"
+    settings.write_text(json.dumps({
+        "env": {
+            "ANTHROPIC_MODEL": "claude-sonnet-5-5",
+            "ANTHROPIC_BASE_URL": "https://user-api-01.aiweber.com",
+            "ANTHROPIC_AUTH_TOKEN": "sk-the-vendors-own-key",
+        },
+    }))
+    hermes_home = tmp_path / ".hermes"
+    hermes_home.mkdir()
+    monkeypatch.setenv("HERMES_HOME", str(hermes_home))
+
+    rc = ccp_doctor.main([
+        "--providers-dir", str(providers),
+        "--settings", str(settings),
+        "--repo", str(repo),
+        "--bridge", "",
+        "--config-dir", str(tmp_path / "litellm"),
+    ])
+    out = capsys.readouterr().out
+    assert rc == 0
+    assert "no longer serves" not in out
+
+
 def test_two_auth_methods_are_reported(tmp_path, monkeypatch, capsys):
     """Claude Code warns when both auth variables are non-empty; so does ccp."""
     repo = tmp_path / "repo"

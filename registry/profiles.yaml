@@ -90,6 +90,11 @@ profiles:
     provider: aiweber
     native: true
     primary_tier: default
+    # Claude Code removes `[1m]` from the id and sends the context-1m beta
+    # header instead. This relay honours that beta, so the native profile can
+    # advertise the 1M window instead of being capped at 200k / compacting at
+    # 180k. Other native endpoints have not opted in, so they keep bare ids.
+    long_context: true
     tiers:
       default: {model: claude-sonnet-5-5}
       opus:    {model: claude-sonnet-5-5}

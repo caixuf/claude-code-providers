@@ -46,6 +46,16 @@ def test_a_profile_naming_a_served_model_is_alive(tmp_path):
     assert [r["dead"] for r in rows] == [False], rows
 
 
+def test_a_bare_profile_survives_a_template_that_gained_the_1m_marker(tmp_path):
+    """`foo` and `foo[1m]` are the same model; sync must not archive the old one."""
+    repo = _repo(tmp_path, ("aiweber", "claude-sonnet-5-5[1m]"))
+    profiles = tmp_path / "providers"
+    profiles.mkdir()
+    _profile(profiles / "aiweber.json", "claude-sonnet-5-5")
+    rows = profile_audit.audit(profiles, repo, bridge="")
+    assert [r["dead"] for r in rows] == [False], rows
+
+
 def test_a_profile_naming_a_retired_model_is_dead(tmp_path):
     repo = _repo(tmp_path, ("qianfan", "qianfan-deepseek-v4.1-flash[1m]"))
     profiles = tmp_path / "providers"
