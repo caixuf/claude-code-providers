@@ -546,7 +546,8 @@ def test_ark_is_a_native_volcano_plan_provider():
     assert providers["ark"]["auth_env"] == "ARK_API_KEY"
     known = {m for (p, m) in models if p == "ark"}
     assert {
-        "ark-code-latest", "deepseek-v4.1-flash", "doubao-seed-2.1-pro",
+        "ark-code-latest", "deepseek-v4.1-flash",
+        "deepseek-v4.1-flash-economy", "doubao-seed-2.1-pro",
         "doubao-seed-evolving", "glm-5.3-flash",
     } <= known
 
@@ -562,8 +563,8 @@ def test_group_profile_names_groups_and_advertises_the_chain_window():
     """The `groups` profile is the bridge abstraction Claude Code can stay on.
 
     Its tiers are routing-group names, not model ids. The `[1m]` marker follows
-    the group's whole-chain window: main/flash get it, pro does not, because
-    qpcmqam caps the chain at 272k. The context advertised is that same minimum.
+    the group's whole-chain window: all three groups now stay at 1M, so every
+    tier carries the marker. The context advertised is that same minimum.
     """
     doc, profiles = _load()
     models, providers = render_config.index_models(doc)
@@ -578,7 +579,7 @@ def test_group_profile_names_groups_and_advertises_the_chain_window():
     env = profile["env"]
     assert env["ANTHROPIC_BASE_URL"] == "http://127.0.0.1:4000"
     assert env["ANTHROPIC_MODEL"] == "main[1m]"
-    assert env["ANTHROPIC_DEFAULT_OPUS_MODEL"] == "pro"
+    assert env["ANTHROPIC_DEFAULT_OPUS_MODEL"] == "pro[1m]"
     assert env["ANTHROPIC_DEFAULT_FABLE_MODEL"] == "main[1m]"
     assert env["ANTHROPIC_DEFAULT_SONNET_MODEL"] == "main[1m]"
     assert env["ANTHROPIC_DEFAULT_HAIKU_MODEL"] == "flash[1m]"
@@ -927,9 +928,14 @@ def test_field_rules_name_beam_and_nothing_else():
     assert {n.split("[", 1)[0] for n in stripped} == expected | groups
 
 
-def test_pro_group_keeps_glm_flashx_as_primary_member():
-    """Keep `pro` routed primarily to `trae-glm-5.3-flashx` with Doubao first in fallback."""
+def test_pro_group_leads_with_ark_economy_and_keeps_glm_fallback():
+    """Ark's economy DeepSeek is the pro primary; GLM stays the first fallback.
+
+    Trae's 570k Doubao is deliberately not in the chain any more: it would
+    lower the group's advertised window from 1M.
+    """
     _doc, profiles = _load()
     pro = profiles["groups"]["pro"]
-    assert pro["members"] == ["trae-glm-5.3-flashx"]
-    assert pro["fallback"][0] == "trae-doubao-seed-2.1-pro"
+    assert pro["members"] == ["ark-deepseek-v4.1-flash-economy"]
+    assert pro["fallback"][0] == "trae-glm-5.3-flashx"
+    assert "trae-doubao-seed-2.1-pro" not in pro["fallback"]

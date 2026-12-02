@@ -345,7 +345,8 @@ def test_native_providers_are_probed_not_skipped():
 
     ark = get_configured_models(target="ark")
     assert {c["wire_name"] for c in ark} == {
-        "ark-code-latest", "deepseek-v4.1-flash", "doubao-seed-2.1-pro",
+        "ark-code-latest", "deepseek-v4.1-flash",
+        "deepseek-v4.1-flash-economy", "doubao-seed-2.1-pro",
         "doubao-seed-evolving", "glm-5.3-flash"}
     assert all(c["native"] for c in ark)
 

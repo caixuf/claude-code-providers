@@ -181,9 +181,17 @@ def test_native_models_get_the_1m_marker_only_with_long_context():
     assert rc == 0
     assert kv(out)["MODEL"] == "deepseek-v4.1-flash[1m]"
 
+    rc, out, _ = run("resolve", "ark", "deepseek-v4.1-flash-economy")
+    assert rc == 0
+    assert kv(out)["MODEL"] == "deepseek-v4.1-flash-economy[1m]"
+
     rc, out, _ = run("resolve", "ark", "doubao-seed-2.1-pro")
     assert rc == 0
-    assert kv(out)["MODEL"] == "doubao-seed-2.1-pro"
+    assert kv(out)["MODEL"] == "doubao-seed-2.1-pro[1m]"
+
+    rc, out, _ = run("resolve", "ark", "ark-code-latest")
+    assert rc == 0
+    assert kv(out)["MODEL"] == "ark-code-latest"
     assert "[1m]" not in kv(out)["MODEL"]
 
     rc, out, _ = run("resolve", "trae", "DeepSeek-V4.1-Flash")
@@ -267,7 +275,7 @@ def test_group_profile_exposes_the_routing_groups(providers):
 
     assert group.default() == ("main", "main")
     name, upstream = group.resolve("pro")
-    assert group.wire_name(name, upstream) == "pro"
+    assert group.wire_name(name, upstream) == "pro[1m]"
     name, upstream = group.resolve("main")
     assert group.wire_name(name, upstream) == "main[1m]"
     name, upstream = group.resolve("flash")
@@ -283,7 +291,7 @@ def test_group_context_is_the_smallest_window_in_the_chain(providers):
     """
     group = providers["groups"]
     assert group.ctx("main") == 1_000_000
-    assert group.ctx("pro") == 570_000
+    assert group.ctx("pro") == 1_000_000
     assert group.ctx("flash") == 1_000_000
 
 # ── verification: the catalogue is a claim, the response is the evidence ──────

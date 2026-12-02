@@ -62,7 +62,9 @@ window) while the relay still sees the bare id.
 sibling is `/api/plan/v3`; the standard Coding Plan's `/api/coding` endpoint
 uses a different key type and answers 401 here. `ark-code-latest` is the
 plan's auto-routing alias, while the explicit DeepSeek/GLM/Doubao models
-mirror the old Trae catalogue without the local adapter or JWT.
+mirror the old Trae catalogue without the local adapter or JWT. The `groups`
+`pro` slot leads with `ark-deepseek-v4.1-flash-economy`; the rest of its
+fallback chain is 1M, so `pro` advertises 1M instead of Trae Doubao's 570k.
 
 ---
 

@@ -171,27 +171,37 @@ providers:
         endpoint_kind: anthropic
         aliases: []
         tiers: []
-      # The four models that replace the Trae catalogue. deepseek's row stays
-      # text-only; the Doubao rows and GLM Flash carry vision.
+      # The four models that replace the Trae catalogue, plus the economy
+      # variant that leads the `pro` group. The plan's own table says all of
+      # these are 1M-context and multimodal; the figures below are plan facts,
+      # not the older Trae endpoint's.
       - name: deepseek-v4.1-flash
         ctx: 1000000
-        max_output: 32000
-        vision: false
+        max_output: 384000
+        vision: true
+        system_array: null
+        endpoint_kind: anthropic
+        aliases: []
+        tiers: []
+      - name: deepseek-v4.1-flash-economy
+        ctx: 1000000
+        max_output: 384000
+        vision: true
         system_array: null
         endpoint_kind: anthropic
         aliases: []
         tiers: []
       - name: doubao-seed-2.1-pro
-        ctx: 570000
-        max_output: 16000
+        ctx: 1000000
+        max_output: 256000
         vision: true
         system_array: null
         endpoint_kind: anthropic
         aliases: []
         tiers: []
       - name: doubao-seed-evolving
-        ctx: 184000
-        max_output: 16000
+        ctx: 1000000
+        max_output: 256000
         vision: true
         system_array: null
         endpoint_kind: anthropic
@@ -199,7 +209,7 @@ providers:
         tiers: []
       - name: glm-5.3-flash
         ctx: 1000000
-        max_output: 16000
+        max_output: 128000
         vision: true
         system_array: null
         endpoint_kind: anthropic
