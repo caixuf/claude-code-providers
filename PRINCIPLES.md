@@ -87,7 +87,7 @@ ccp 不认识 IMFL、需求号、用例、状态机、团队流程。这些不�
 1. `python3 bridge/render_config.py --check` 通过（生成物不陈旧）
 2. `ccp doctor` 通过；发布前跑一次 `ccp doctor --probe`，确认主模型真的在答
 3. 一条 `curl` 证明真实模型，例如：
-   `curl -s :4001/v1/chat/completions -d '{"model":"flash",...}' | jq -r .model` → `MiniMax-M3.1-Flash`
+   `curl -s :4001/v1/chat/completions -d '{"model":"flash",...}' | jq -r .model` → `MiniMax-M4`
 4. 每个被改文件的备份 ≤ 1 份
 
 四条缺一条，就是没改完。

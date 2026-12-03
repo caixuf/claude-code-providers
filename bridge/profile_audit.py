@@ -11,7 +11,7 @@ two sources say, and they cover different halves of it:
 
 * the repository's rendered templates (``providers/*.json.example``) name the
   models the **native** providers answer to (deepseek-flash, gpt-6.1-sol,
-  MiniMax-M3.1-Flash, ...), which never reach LiteLLM and therefore never
+  MiniMax-M4, ...), which never reach LiteLLM and therefore never
   appear in the proxy's own model list;
 * the running bridge's ``/v1/models`` names every **bridged** deployment,
   including the ``[1m]`` spellings Claude Code asks for.

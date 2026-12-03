@@ -145,18 +145,18 @@ def test_a_provider_without_an_alias_uses_the_registry_id():
     """Only aliased providers get a `provider-model` name; the rest are bare.
 
     Minimax and Deepseek have no entries in the alias table, and inventing one
-    (`minimax-MiniMax-M3.1-Flash`) would name a deployment that does not exist.
+    (`minimax-MiniMax-M4`) would name a deployment that does not exist.
     """
-    assert hermes_config.resolve("minimax", None)["name"] == "MiniMax-M3.1-Flash"
+    assert hermes_config.resolve("minimax", None)["name"] == "MiniMax-M4"
     assert hermes_config.resolve("deepseek", None)["name"] == "deepseek-flash"
     # ...while an aliased one prefers the short name, never the upstream id.
     assert hermes_config.resolve("opencode", None)["name"] == "opencode-deepseek-v4.1-flash"
 
 
 def test_an_explicit_model_in_the_catalogue_resolves_case_insensitively():
-    info = hermes_config.resolve("minimax", "MINIMAX-M3.1-FLASH")
-    assert info["name"] == "MiniMax-M3.1-Flash"
-    assert info["registry_model"] == "MiniMax-M3.1-Flash", "the registry's spelling is what is written"
+    info = hermes_config.resolve("minimax", "MINIMAX-M4")
+    assert info["name"] == "MiniMax-M4"
+    assert info["registry_model"] == "MiniMax-M4", "the registry's spelling is what is written"
 
 
 def test_a_profile_on_another_provider_without_a_ccp_block_gets_one(tmp_path):

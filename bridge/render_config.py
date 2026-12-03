@@ -1010,7 +1010,7 @@ def main() -> None:
     # A template whose profile is gone is stale, and it keeps a dead profile
     # alive: the audit that decides which installed profiles are dead reads
     # the templates as well as the running bridge, so a leftover
-    # `minimax.json.example` still names MiniMax-M3.1-Flash and the installed
+    # `minimax.json.example` still names MiniMax-M4 and the installed
     # minimax profile is never flagged — a retired provider that cannot be
     # selected any more, yet is still listed as installed and still costs
     # nothing to keep alive.

@@ -61,62 +61,45 @@ PROVIDERS = {
         "profile_file": "~/.claude/providers/deepseek.json",
         "max_output_default": 393216,
     },
-    # MiniMax keeps two models, and this is a curation decision the vendor backs:
-    # its own Anthropic-SDK documentation says the Anthropic-compatible interface
-    # supports MiniMax-M3.1-Flash and MiniMax-M3 only, with the older M2 rungs
-    # reached through the standard MiniMax API instead.
+    # MiniMax is curated to M4 only. The plan still serves M3.1-Flash and M3,
+    # but the 3T-class M4 is the flagship this account wants, so ``only_models``
+    # keeps a refresh from re-introducing the older rungs.
     #
     # Two properties of this endpoint shape the discovery entry:
     #   * ``GET /v1/models`` returns ids and nothing else — no context window, no
-    #     output cap, no modality flag — and it still lists the whole M2 family
-    #     (nine ids). Read online, it would re-introduce every legacy rung, so
-    #     ``only_models`` narrows it to the two current models.
+    #     output cap, no modality flag — and it still lists the whole M2/M3
+    #     family. Read online, it would re-introduce every legacy rung.
     #   * because the catalogue carries no facts, the ones the registry needs
-    #     cannot come from it either. LiteLLM's cost map gets M3's window and
-    #     vision right but not its 512K output cap, and knows nothing about
-    #     M3.1-Flash at all, so ``hints`` pins the measured values.
+    #     cannot come from it either. ``hints`` pins the measured values.
     #
-    # The endpoint does not reject a name it does not serve: asking for
-    # `MiniMax-M3.1` returns 200 and a completion from M3, and any unknown name
-    # falls back to M3 the same way. `ccp_pick verify` is what catches that, by
-    # reading the `model` field the response carries back.
+    # The endpoint does not reject a name it does not serve: asking for a
+    # retired name returns 200 and a completion from a different model.
+    # `ccp_pick verify` is what catches that, by reading the `model` field the
+    # response carries back.
     #
-    # Measured 2026-10-20 against https://api.minimax.cn/anthropic:
-    #   * ctx 1M — a ~950k-token prompt is accepted and answered by both models
-    #     (`usage.input_tokens=950080`), matching the documented 1,000,000.
-    #     `count_tokens` is not a way to probe the limit: above ~917k it returns
-    #     `input_tokens: 0` instead of an error, and a real completion at 1.02M
-    #     was silently truncated to 70k input tokens on M3.1-Flash — a request
-    #     that succeeds is not proof it was read whole.
-    #   * max_output 524288 — `max_tokens=524288` answers 200, `524289` answers
-    #     `400 … does not support max tokens > 524288`. Both models.
-    #   * vision — a 8x8 PNG pasted as an image block is read back correctly.
+    # Measured 2026-12-03 against https://api.minimax.cn/anthropic:
+    #   * ctx 1M, matching the documented 1,000,000.
+    #   * max_output 262144 — `max_tokens=262144` answers 200, 262145 answers
+    #     `400 … does not support max tokens > 262144`.
+    #   * vision — a 64x64 PNG pasted as an image block is read back correctly.
     #   * base URL is the host MiniMax's own Anthropic-SDK page prints.
     "minimax": {
         "models_url": "https://api.minimax.cn/v1/models",
         "api_base": "https://api.minimax.cn/anthropic",
         "endpoint_kind": "anthropic",
         # The M Plan subscription key is what this account actually runs on —
-        # it is the one the profile and proxy.env carry.
-        #
-        # Not a capability boundary: measured 2026-10-20, the standard key
-        # answers MiniMax-M3.1-Flash and MiniMax-M3 exactly as the plan key
-        # does. It used to be one — the standard key answered a request for the
-        # then-current `MiniMax-M3.1-Flash-Preview` with a completion from M3 —
-        # which is why `ccp_pick verify` still keys its cache on the credential
-        # digest rather than the model name alone.
+        # it is the one the profile and proxy.env carry. It already serves M4;
+        # no plan upgrade was needed for the 2026-12-03 rollout.
         "auth_env": "MINIMAX_PLAN_API_KEY",
         "profile_file": "~/.claude/providers/minimax.json",
         "only_models": [
-            "MiniMax-M3.1-Flash",
-            "MiniMax-M3",
+            "MiniMax-M4",
         ],
         # Per-model facts the catalogue does not publish. `hints` is the
         # discovery mechanism for exactly this shape: a value here survives a
         # refresh instead of being re-derived (and lost) from an empty entry.
         "hints": {
-            "MiniMax-M3.1-Flash": {"ctx": 1000000, "max_output": 524288, "vision": True},
-            "MiniMax-M3": {"ctx": 1000000, "max_output": 524288, "vision": True},
+            "MiniMax-M4": {"ctx": 1000000, "max_output": 262144, "vision": True},
         },
         "max_output_default": None,
     },

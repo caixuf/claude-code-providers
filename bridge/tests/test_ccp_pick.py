@@ -109,7 +109,7 @@ def test_native_folders_expose_upstream_ids(providers):
 
     m = providers["minimax"]
     assert m.native
-    assert "MiniMax-M3.1-Flash" in [n for n, _ in m.models]
+    assert "MiniMax-M4" in [n for n, _ in m.models]
 
 
 # ── resolution ───────────────────────────────────────────────────────────

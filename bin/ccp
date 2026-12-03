@@ -117,7 +117,7 @@ In-Session Model Hot-Switching:
   is failed over inside the request — no exit, no new session.
 
 Examples:
-  ccp minimax                # Switch to MiniMax's default model (M3.1-Flash)
+  ccp minimax                # Switch to MiniMax's M4 flagship
   ccp groups                 # Stay on the routing groups; default is main
   ccp groups pro             # Start a session on the deliberate `pro` group
   ccp omp setup              # Install/start omp auth-broker + auth-gateway
@@ -1061,7 +1061,7 @@ render_registry() {
   # --prune: delete the template of a profile that no longer exists. A stale
   # template keeps a dead profile alive — the audit that decides which
   # installed profiles are dead reads the templates as well as the running
-  # bridge, so a leftover `minimax.json.example` still names MiniMax-M3.1-Flash
+  # bridge, so a leftover `minimax.json.example` still names MiniMax-M4
   # and the installed minimax profile is never flagged.
   "$py" "$repo_dir/bridge/render_config.py" --prune "$@"
 }
@@ -1515,7 +1515,7 @@ switch_provider() {
   cp "$src" "$SETTINGS_FILE"
   if [ -n "$model" ]; then
     # A 200 and a completion are not proof: MiniMax answers a request for
-    # MiniMax-M3.1 with one from M3. Check what actually served, and say so
+    # a retired MiniMax id with one from the current model. Check what served, and say so
     # rather than letting the session silently run a different model.
     if [ -z "$SKIP_VERIFY" ]; then
       local verdict

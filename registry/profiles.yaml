@@ -66,20 +66,16 @@ profiles:
     provider: minimax
     native: true
     primary_tier: default
-    # Two models, because MiniMax's own Anthropic-compatibility docs support
-    # exactly `MiniMax-M3.1-Flash` and `MiniMax-M3` on this endpoint; the M2
-    # family the catalogue still lists is reached through the plain MiniMax API.
-    #
-    # Start on M3.1-Flash: it is the current Flash tier, 1M context, 512K
-    # output, image/video input, and it always thinks with tunable depth
-    # (`output_config.effort`, default `max`). M3 is the same window and cap
-    # with thinking off unless asked for, which is what the fast slots want.
+    # One model: M4. The 3T-class flagship shipped on 2026-12-03 with a 1M
+    # context, 256K output and image/video input, and the M Plan key already
+    # serves it on the Anthropic-compatible endpoint. M3.1-Flash and M3 are
+    # deliberately not exposed any more.
     tiers:
-      default: {model: MiniMax-M3.1-Flash}
-      opus:    {model: MiniMax-M3}
-      fable:   {model: MiniMax-M3.1-Flash}
-      sonnet:  {model: MiniMax-M3}
-      haiku:   {model: MiniMax-M3}
+      default: {model: MiniMax-M4}
+      opus:    {model: MiniMax-M4}
+      fable:   {model: MiniMax-M4}
+      sonnet:  {model: MiniMax-M4}
+      haiku:   {model: MiniMax-M4}
 
   # ── AIWeber Claude relay (user-api-01.aiweber.com) ─────────────────────
   # Anthropic-native relay. It accepts the latest Sonnet directly but politely
@@ -361,7 +357,7 @@ groups:
     members:
     - opencode-deepseek-v4.1-flash
     fallback:
-    - MiniMax-M3.1-Flash
+    - MiniMax-M4
     - omp-deepseek-v4.1-flash
   pro:
     # Fast and 1M-context: the front-end/architecture slot. Ark's economy
@@ -373,18 +369,18 @@ groups:
     fallback:
     - trae-glm-5.3-flashx
     - opencode-deepseek-v4.1-flash
-    - MiniMax-M3.1-Flash
+    - MiniMax-M4
     - omp-deepseek-v4.1-flash
   flash:
     members:
     - opencode-deepseek-v4.1-flash
     fallback:
-    - MiniMax-M3.1-Flash
+    - MiniMax-M4
     - omp-deepseek-v4.1-flash
 # Example — cheap-first, escalating to a different vendor when both are out:
 #   groups:
 #     daily:
-#       members: [opencode-deepseek-v4.1-flash, MiniMax-M3.1-Flash]
+#       members: [opencode-deepseek-v4.1-flash, MiniMax-M4]
 #       routing_strategy: usage-based-routing-v2
 #       fallback: beam-free
 

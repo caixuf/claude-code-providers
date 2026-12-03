@@ -288,7 +288,7 @@ def test_group_is_one_model_name_with_several_deployments():
     profiles["groups"] = {
         "daily": {
             "members": ["opencode-deepseek-v4.1-flash", "qpcmqam-gpt-6.1-sol",
-                        "MiniMax-M3"],
+                        "MiniMax-M4"],
             "routing_strategy": "usage-based-routing-v2",
             "fallback": ["opencode-deepseek-v4.1-flash"],
         }
@@ -375,7 +375,7 @@ def test_group_member_may_be_an_alias_a_registry_id_or_provider_slash_model():
         "g": {
             "members": [
                 "opencode-deepseek-v4.1-flash",        # alias
-                "MiniMax-M3",                          # bare registry id (minimax)
+                "MiniMax-M4",                          # bare registry id (minimax)
                 "qpcmqam/gpt-6.1-sol",                 # provider/model
             ]
         }
@@ -383,7 +383,7 @@ def test_group_member_may_be_an_alias_a_registry_id_or_provider_slash_model():
     deps = _deployments(_render_with(profiles))
     group = [m for n, m, _ in deps if n == "g"]
     assert len(group) == 3
-    assert "anthropic/MiniMax-M3" in group                 # minimax (native)
+    assert "anthropic/MiniMax-M4" in group                 # minimax (native)
     assert "anthropic/deepseek-v4.1-flash" in group        # opencode (bridged)
     # qpcmqam uses LiteLLM's OpenAI-compatible builder. See
     # render_config.litellm_model_string_override.
@@ -642,11 +642,11 @@ def test_omp_is_the_last_fallback_without_lowering_the_group_clamp():
     assert "omp-kimi-k3" not in groups["main"]["fallback"]
 
     clamp = render_config.render_clamp(models, providers, profiles)
-    # Only `pro` holds the 16k Trae models. `main` and `flash` both lead
-    # with OpenCode's 384k, so the low-cap models do not tax them.
-    assert clamp["main"] == 384000
+    # `pro` holds the 16k Trae models. `main` and `flash` lead with OpenCode's
+    # 384k but fall back to M4, whose 256K output cap is the safe clamp.
+    assert clamp["main"] == 262144
     assert clamp["pro"] == 16000
-    assert clamp["flash"] == 384000
+    assert clamp["flash"] == 262144
 
 
 def test_trae_is_native_and_answers_on_the_loopback():
@@ -794,7 +794,7 @@ def test_media_rules_spare_the_models_that_can_read_images():
     _models, _profiles, text_only = _media_rules()
     assert "opencode-deepseek-v4.1-flash" not in text_only
     assert "deepseek-flash" not in text_only
-    assert "MiniMax-M3" not in text_only
+    assert "MiniMax-M4" not in text_only
 
 
 def test_media_rules_follow_the_registry_not_a_second_list():

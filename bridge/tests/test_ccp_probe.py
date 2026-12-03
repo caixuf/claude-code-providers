@@ -325,10 +325,8 @@ def test_native_providers_are_probed_not_skipped():
     minimax = get_configured_models(target="minimax")
     names = [c["wire_name"] for c in minimax]
     # A native endpoint wants the vendor's own id — no alias prefix, no [1m].
-    assert "MiniMax-M3" in names
-    # Two models, not the eight the catalogue lists: the registry is pinned to
-    # the ids MiniMax's own Anthropic-compatibility docs support.
-    assert names == ["MiniMax-M3", "MiniMax-M3.1-Flash"], names
+    # One model, not the eight the catalogue lists: the registry keeps M4 only.
+    assert names == ["MiniMax-M4"], names
 
     trae = get_configured_models(target="trae")
     assert {c["wire_name"] for c in trae} == {

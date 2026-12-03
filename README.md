@@ -28,7 +28,7 @@ conversation state. The rules that keep it that way are in
 | Folder | Default | How it is reached | Notes |
 | :--- | :--- | :--- | :--- |
 | `deepseek/` | `deepseek-flash` | native Anthropic | 1M context |
-| `minimax/` | `MiniMax-M3.1-Flash` | native Anthropic | M3 as the fast tiers |
+| `minimax/` | `MiniMax-M4` | native Anthropic | M4 only, 3T-class / 1M |
 | `aiweber/` | `claude-sonnet-5-5` | native Anthropic | Sonnet 5.5 / Haiku 5.5, 1M |
 | `opencode/` | `deepseek-v4.1-flash` | bridged → LiteLLM | OpenCode Go subscription |
 | `trae/` | `DeepSeek-V4.1-Flash` | local adapter `:4100` | text-only default; GLM/豆包 extras |
@@ -152,10 +152,10 @@ strips it before LiteLLM. Native profiles never carry it.
 `ccp groups` points at the local bridge and exposes three routing groups:
 
 ```text
-main    opencode-deepseek → MiniMax-M3.1-Flash → omp-deepseek
-pro     glm-5.3-flashx → Doubao-Seed-2.1-pro → opencode-deepseek
-        → MiniMax-M3.1-Flash → omp-deepseek
-flash   beam-free → MiniMax-M3.1-Flash → opencode-deepseek → omp-deepseek
+main    opencode-deepseek → MiniMax-M4 → omp-deepseek
+pro     ark-economy → glm-5.3-flashx → opencode-deepseek
+        → MiniMax-M4 → omp-deepseek
+flash   beam-free → MiniMax-M4 → opencode-deepseek → omp-deepseek
 ```
 
 LiteLLM fails over inside the request. If one provider runs out of quota, the
