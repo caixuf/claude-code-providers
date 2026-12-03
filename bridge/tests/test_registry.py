@@ -643,10 +643,10 @@ def test_omp_is_the_last_fallback_without_lowering_the_group_clamp():
 
     clamp = render_config.render_clamp(models, providers, profiles)
     # `pro` holds the 16k Trae models. `main` and `flash` lead with OpenCode's
-    # 384k but fall back to M4, whose 256K output cap is the safe clamp.
-    assert clamp["main"] == 262144
+    # 384k and fall back to M3.1-Flash's larger cap, so 384k is safe.
+    assert clamp["main"] == 384000
     assert clamp["pro"] == 16000
-    assert clamp["flash"] == 262144
+    assert clamp["flash"] == 384000
 
 
 def test_trae_is_native_and_answers_on_the_loopback():

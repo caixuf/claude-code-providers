@@ -61,9 +61,9 @@ PROVIDERS = {
         "profile_file": "~/.claude/providers/deepseek.json",
         "max_output_default": 393216,
     },
-    # MiniMax is curated to M4 only. The plan still serves M3.1-Flash and M3,
-    # but the 3T-class M4 is the flagship this account wants, so ``only_models``
-    # keeps a refresh from re-introducing the older rungs.
+    # MiniMax keeps two ids on purpose: M4 is the user's programming model,
+    # M3.1-Flash is the cheaper model the Hermes assistants keep using. M3 is
+    # gone, so ``only_models`` keeps a refresh from re-introducing it.
     #
     # Two properties of this endpoint shape the discovery entry:
     #   * ``GET /v1/models`` returns ids and nothing else — no context window, no
@@ -94,12 +94,14 @@ PROVIDERS = {
         "profile_file": "~/.claude/providers/minimax.json",
         "only_models": [
             "MiniMax-M4",
+            "MiniMax-M3.1-Flash",
         ],
         # Per-model facts the catalogue does not publish. `hints` is the
         # discovery mechanism for exactly this shape: a value here survives a
         # refresh instead of being re-derived (and lost) from an empty entry.
         "hints": {
             "MiniMax-M4": {"ctx": 1000000, "max_output": 262144, "vision": True},
+            "MiniMax-M3.1-Flash": {"ctx": 1000000, "max_output": 524288, "vision": True},
         },
         "max_output_default": None,
     },

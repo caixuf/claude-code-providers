@@ -28,7 +28,7 @@ Through the ccp bridge, use the `model_name` entries, i.e. the names
 `ccp models` prints:
 
 - `deepseek-flash`
-- `MiniMax-M4`
+- `MiniMax-M4` / `MiniMax-M3.1-Flash`
 - `deepseek-v4.1-flash`
 - `opencode-deepseek-v4.1-flash` / `beam-free`
 - `trae-deepseek-v4.1-flash` (the Trae adapter itself has no OpenAI face;

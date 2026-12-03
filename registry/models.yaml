@@ -18,10 +18,10 @@ providers:
     endpoint_kind: anthropic
     auth_env: MINIMAX_PLAN_API_KEY
     models:
-      # M4 only. The plan still serves M3.1-Flash and M3, but this account
-      # deliberately keeps one flagship: 3T-class, 1M context, 256K output,
-      # multimodal input. Measured against the CN Anthropic endpoint on
-      # 2026-12-03: max_tokens=262144 answers 200, 262145 is rejected.
+      # M4 is the default programming model: 3T-class, 1M context, 256K
+      # output, multimodal input. Measured against the CN Anthropic endpoint
+      # on 2026-12-03: max_tokens=262144 answers 200, 262145 is rejected.
+      # M3.1-Flash stays for the assistants; M3 is gone.
       - name: MiniMax-M4
         ctx: 1000000
         max_output: 262144
@@ -31,6 +31,19 @@ providers:
         aliases: []
         tiers: []
         hints: {ctx: 1000000, max_output: 262144, vision: true}
+      # Kept for the assistants, not for the picker's default. M4 is the
+      # user's programming model; M3.1-Flash is the cheaper fallback the Hermes
+      # bots keep using. Its standalone LiteLLM name is emitted by the alias
+      # table below, so old bot configs keep working without carrying M4 costs.
+      - name: MiniMax-M3.1-Flash
+        ctx: 1000000
+        max_output: 524288
+        vision: true
+        system_array: null
+        endpoint_kind: anthropic
+        aliases: []
+        tiers: []
+        hints: {ctx: 1000000, max_output: 524288, vision: true}
   - name: opencode
     api_base: https://opencode.ai/inference/go/anthropic
     endpoint_kind: anthropic

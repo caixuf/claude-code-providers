@@ -66,10 +66,11 @@ profiles:
     provider: minimax
     native: true
     primary_tier: default
-    # One model: M4. The 3T-class flagship shipped on 2026-12-03 with a 1M
-    # context, 256K output and image/video input, and the M Plan key already
-    # serves it on the Anthropic-compatible endpoint. M3.1-Flash and M3 are
-    # deliberately not exposed any more.
+    # The user's programming model is M4: the 3T-class flagship shipped on
+    # 2026-12-03 with a 1M context, 256K output and image/video input. Every
+    # tier points at it. M3.1-Flash stays in the registry for the Hermes
+    # assistants (and is selectable with `ccp minimax MiniMax-M3.1-Flash`),
+    # but it is not the default and M3 is gone.
     tiers:
       default: {model: MiniMax-M4}
       opus:    {model: MiniMax-M4}
@@ -272,6 +273,10 @@ aliases:
   # source of truth, and the two disagreed — this file said 1000000 where
   # the registry said 1048576, and 168000 where it said 1000000 — while
   # nothing read the alias copy at all.
+  # MiniMax's assistant model. The `minimax` profile defaults to M4 for the
+  # user's own sessions; the Hermes bots keep the cheaper M3.1-Flash, and this
+  # alias is what makes that exact model name a LiteLLM deployment.
+  MiniMax-M3.1-Flash:                   {provider: minimax, model: MiniMax-M3.1-Flash}
   # OpenCode: bridged, so these resolve through LiteLLM like any bridged alias.
   opencode-deepseek-v4.1-flash:        {provider: opencode, model: deepseek-v4.1-flash}
 
@@ -357,7 +362,7 @@ groups:
     members:
     - opencode-deepseek-v4.1-flash
     fallback:
-    - MiniMax-M4
+    - MiniMax-M3.1-Flash
     - omp-deepseek-v4.1-flash
   pro:
     # Fast and 1M-context: the front-end/architecture slot. Ark's economy
@@ -369,13 +374,13 @@ groups:
     fallback:
     - trae-glm-5.3-flashx
     - opencode-deepseek-v4.1-flash
-    - MiniMax-M4
+    - MiniMax-M3.1-Flash
     - omp-deepseek-v4.1-flash
   flash:
     members:
     - opencode-deepseek-v4.1-flash
     fallback:
-    - MiniMax-M4
+    - MiniMax-M3.1-Flash
     - omp-deepseek-v4.1-flash
 # Example — cheap-first, escalating to a different vendor when both are out:
 #   groups:

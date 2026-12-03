@@ -1061,7 +1061,7 @@ render_registry() {
   # --prune: delete the template of a profile that no longer exists. A stale
   # template keeps a dead profile alive — the audit that decides which
   # installed profiles are dead reads the templates as well as the running
-  # bridge, so a leftover `minimax.json.example` still names MiniMax-M4
+  # bridge, so a leftover `minimax.json.example` still names MiniMax-M4/M3.1-Flash
   # and the installed minimax profile is never flagged.
   "$py" "$repo_dir/bridge/render_config.py" --prune "$@"
 }
