@@ -620,12 +620,17 @@ def test_group_clamp_is_the_lowest_cap_in_the_whole_chain():
     assert clamp["g[1m]"] == 65536
 
 
-def test_omp_is_the_last_fallback_without_lowering_the_group_clamp():
-    """omp joins the groups as a last resort, via its chat-completions face.
+def test_omp_renders_but_stays_out_of_the_default_groups():
+    """omp's chat-completions face renders, but never joins the default groups.
 
     The Anthropic face of the gateway rejects LiteLLM's x-api-key (401), so the
-    deployments use `openai/` + Bearer. `omp-kimi-k3` stays out of the groups;
-    the omp last resort is `omp-deepseek-v4.1-flash`.
+    deployments use `openai/` + Bearer — those must keep rendering so a
+    `ccp omp <model>` profile or an explicit alias still works.
+
+    Since the 2026-12-08 company-first routing rewrite, the default groups
+    are Trae -> Ark -> Aiweber only: MiniMax, opencode and omp are personal
+    subscriptions and none of them may appear in a group's members or
+    fallback, where they would silently route personal traffic.
     """
     doc, profiles = _load()
     models, providers = render_config.index_models(doc)
@@ -636,17 +641,21 @@ def test_omp_is_the_last_fallback_without_lowering_the_group_clamp():
     assert "api_base: http://127.0.0.1:4010/v1" in text
 
     groups = profiles["groups"]
-    assert "omp-deepseek-v4.1-flash" in groups["main"]["fallback"]
-    assert "omp-deepseek-v4.1-flash" in groups["flash"]["fallback"]
-    assert "omp-deepseek-v4.1-flash" in groups["pro"]["fallback"]
-    assert "omp-kimi-k3" not in groups["main"]["fallback"]
+    for name in ("main", "flash", "pro"):
+        for role in ("members", "fallback"):
+            chain = groups[name][role]
+            assert "omp-deepseek-v4.1-flash" not in chain, f"{name}.{role}"
+            assert "omp-kimi-k3" not in chain, f"{name}.{role}"
+    # the personal alias table may still carry omp, it is only the groups
+    # that are closed
+    assert profiles["aliases"]["omp-deepseek-v4.1-flash"]["provider"] == "omp"
 
     clamp = render_config.render_clamp(models, providers, profiles)
-    # `pro` holds the 16k Trae models. `main` and `flash` lead with OpenCode's
-    # 384k and fall back to M3.1-Flash's larger cap, so 384k is safe.
-    assert clamp["main"] == 384000
+    # main/flash lead with Trae's DeepSeek Flash (32k output) and keep a 32k
+    # cap; `pro` holds the 16k GLM-5.3-FlashX, which sets its tighter clamp.
+    assert clamp["main"] == 32000
     assert clamp["pro"] == 16000
-    assert clamp["flash"] == 384000
+    assert clamp["flash"] == 32000
 
 
 def test_trae_is_native_and_answers_on_the_loopback():
@@ -928,14 +937,22 @@ def test_field_rules_name_beam_and_nothing_else():
     assert {n.split("[", 1)[0] for n in stripped} == expected | groups
 
 
-def test_pro_group_leads_with_ark_economy_and_keeps_glm_fallback():
-    """Ark's economy DeepSeek is the pro primary; GLM stays the first fallback.
+def test_pro_group_leads_with_glm_and_keeps_deepseek_behind():
+    """Frontdesk `pro` leads with Trae GLM-5.3-FlashX; DeepSeek/Sonnet behind.
 
-    Trae's 570k Doubao is deliberately not in the chain any more: it would
-    lower the group's advertised window from 1M.
+    The 2026-12-08 rewrite made pro the fast frontdesk slot: GLM is the quick
+    reception model and its 16k output deliberately sets the group clamp
+    (frontdesk is short-form). Ark's economy DeepSeek is gone — every Ark
+    slot runs the standard flash — and Trae's 570k Doubao stays out of the
+    chain: it would lower the group's advertised window from 1M.
     """
     _doc, profiles = _load()
     pro = profiles["groups"]["pro"]
-    assert pro["members"] == ["ark-deepseek-v4.1-flash-economy"]
-    assert pro["fallback"][0] == "trae-glm-5.3-flashx"
+    assert pro["members"] == ["trae-glm-5.3-flashx"]
+    assert pro["fallback"] == [
+        "trae-deepseek-v4.1-flash",
+        "ark-deepseek-v4.1-flash",
+        "claude-sonnet-5-5",
+    ]
+    assert "ark-deepseek-v4.1-flash-economy" not in pro["members"] + pro["fallback"]
     assert "trae-doubao-seed-2.1-pro" not in pro["fallback"]
