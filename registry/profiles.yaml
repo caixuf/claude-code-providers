@@ -374,15 +374,15 @@ groups:
     - claude-sonnet-5-5
     - ark-glm-5.3-flash
   pro:
-    # Manual/architecture slot. Trae first per provider priority; Ark's
-    # Doubao Pro follows as the real pro model, then Sonnet.
+    # Frontdesk fast slot: Trae GLM-5.3-FlashX is the quick reception model.
+    # DeepSeek/Sonnet behind it for longer replies. GLM's 16k output sets the
+    # group clamp; frontdesk is deliberately short-form.
     members:
-    - trae-deepseek-v4.1-flash
+    - trae-glm-5.3-flashx
     fallback:
+    - trae-deepseek-v4.1-flash
     - ark-doubao-seed-2.1-pro
-    - ark-deepseek-v4.1-flash
     - claude-sonnet-5-5
-    - ark-deepseek-v4.1-flash-economy
   flash:
     members:
     - trae-deepseek-v4.1-flash
