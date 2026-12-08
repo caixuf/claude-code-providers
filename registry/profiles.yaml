@@ -293,6 +293,9 @@ aliases:
   # Ark: the economy model is the `pro` group's primary. An alias is needed
   # because a group member is a LiteLLM model name, not a native profile model.
   ark-deepseek-v4.1-flash-economy:     {provider: ark, model: deepseek-v4.1-flash-economy}
+  ark-deepseek-v4.1-flash:             {provider: ark, model: deepseek-v4.1-flash}
+  ark-doubao-seed-2.1-pro:             {provider: ark, model: doubao-seed-2.1-pro}
+  ark-glm-5.3-flash:                   {provider: ark, model: glm-5.3-flash}
   # qpcmqam relay: one model, so the alias is the only way to reach it.
   qpcmqam-gemini-4-argon:               {provider: qpcmqam, model: gemini-4-argon}
   qpcmqam-gpt-6.1-terra:                {provider: qpcmqam, model: gpt-6.1-terra}
@@ -358,30 +361,35 @@ accounts: {}
 # `ccp render` reports an unresolvable member instead of emitting a deployment
 # that 400s at request time.
 groups:
+  # 2026-12-08: company-first routing. Provider priority is Trae -> Ark
+  # (Volcano) -> Aiweber. Trae's DeepSeek Flash is the 32k-output primary;
+  # Ark supplies the high-output/pro models; Aiweber supplies Sonnet/Haiku.
+  # MiniMax/opencode/omp are personal and are no longer in the default groups.
   main:
     members:
-    - opencode-deepseek-v4.1-flash
+    - trae-deepseek-v4.1-flash
     fallback:
-    - MiniMax-M3.1-Flash
-    - omp-deepseek-v4.1-flash
-  pro:
-    # Fast and 1M-context: the front-end/architecture slot. Ark's economy
-    # DeepSeek is the primary; the Trae/OpenCode/MiniMax chain behind it keeps
-    # the whole group at 1M. Trae's 570k Doubao stays selectable but is no
-    # longer in this fallback, because it would lower the group's window.
-    members:
+    - ark-deepseek-v4.1-flash
     - ark-deepseek-v4.1-flash-economy
+    - claude-sonnet-5-5
+    - ark-glm-5.3-flash
+  pro:
+    # Manual/architecture slot. Trae first per provider priority; Ark's
+    # Doubao Pro follows as the real pro model, then Sonnet.
+    members:
+    - trae-deepseek-v4.1-flash
     fallback:
-    - trae-glm-5.3-flashx
-    - opencode-deepseek-v4.1-flash
-    - MiniMax-M3.1-Flash
-    - omp-deepseek-v4.1-flash
+    - ark-doubao-seed-2.1-pro
+    - ark-deepseek-v4.1-flash
+    - claude-sonnet-5-5
+    - ark-deepseek-v4.1-flash-economy
   flash:
     members:
-    - opencode-deepseek-v4.1-flash
+    - trae-deepseek-v4.1-flash
     fallback:
-    - MiniMax-M3.1-Flash
-    - omp-deepseek-v4.1-flash
+    - ark-deepseek-v4.1-flash-economy
+    - claude-haiku-5-5
+    - ark-glm-5.3-flash
 # Example — cheap-first, escalating to a different vendor when both are out:
 #   groups:
 #     daily:
