@@ -239,11 +239,22 @@ PROVIDERS = {
         "auth_file": "~/.config/litellm/proxy.env",
         "only_models": [
             "gemini-4-argon",
+            "gpt-6.2-astra",
+            "gpt-6.2-sol",
             "gpt-6.1-terra",
             "gpt-6.1-sol",
         ],
         "hints": {
             "gemini-4-argon": {"ctx": 1048576, "max_output": 65536, "vision": True},
+            # Needle-probed 2026-12-08: 915,088 prompt tokens retrieved the
+            # needle from the far end, 920,051 was refused (502 upstream
+            # "exceeds the context window"). max_tokens=65537 is accepted
+            # without complaint, so the cap is not enforced by the relay;
+            # 65536 stays the registered output ceiling, matching 6.1.
+            # A 1x1 PNG sent as an image_url block was processed (no 400),
+            # same evidence standard as the 6.1 rows.
+            "gpt-6.2-astra": {"ctx": 915000, "max_output": 65536, "vision": True},
+            "gpt-6.2-sol": {"ctx": 910000, "max_output": 65536, "vision": True},
             "gpt-6.1-terra": {"ctx": 272000, "max_output": 65536, "vision": True},
             "gpt-6.1-sol": {"ctx": 272000, "max_output": 65536, "vision": True},
         },
@@ -522,6 +533,9 @@ NORMALIZERS = {
     # The OpenCode catalogue publishes ids only, so the generic normalizer
     # finds nothing and the measured facts come from its `hints` instead.
     "opencode": norm_generic,
+    # Same shape as opencode: the relay's /v1/models lists bare ids, the
+    # measured ctx/max_output/vision live in the per-provider `hints`.
+    "qpcmqam": norm_generic,
     "trae": norm_trae,
 }
 

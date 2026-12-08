@@ -85,6 +85,34 @@ providers:
         aliases: []
         tiers: []
         hints: {ctx: 1048576, max_output: 65536, vision: true}
+      # GPT 6.2 rungs, added 2026-12-08. Needle-probed against the relay:
+      # astra retrieved the needle from 915,088 prompt tokens and was refused
+      # at 920,051; sol passed 910,025 and was refused at the same rung.
+      # max_tokens=65537 is accepted without complaint (the relay does not
+      # enforce the cap); 65536 stays the registered ceiling, matching 6.1.
+      # A 1x1 PNG as image_url was processed by both, same evidence
+      # standard as the 6.1 rows.
+      - name: gpt-6.2-astra
+        ctx: 915000
+        max_output: 65536
+        vision: true
+        system_array: null
+        endpoint_kind: openai
+        aliases: []
+        tiers: []
+        hints: {ctx: 915000, max_output: 65536, vision: true}
+      - name: gpt-6.2-sol
+        ctx: 910000
+        max_output: 65536
+        vision: true
+        system_array: null
+        endpoint_kind: openai
+        aliases: []
+        tiers: []
+        hints: {ctx: 910000, max_output: 65536, vision: true}
+      # 6.1 rungs, kept as fallback: the relay still serves both, but the
+      # profile tiers moved to 6.2 on 2026-12-08 (astra is terra's successor;
+      # there is no 6.2-terra).
       - name: gpt-6.1-terra
         ctx: 272000
         max_output: 65536

@@ -171,29 +171,25 @@ profiles:
   # A personal OpenAI-compatible relay. Bridged, not native: it speaks Chat
   # Completions, so it renders through LiteLLM like opencode.
   #
-  # Deliberately one model — gemini-4-argon — because that is the only id this
-  # request asked for, and the relay also serves gemini-3.8-flash that was not
-  # wanted. Every tier points at the same model for that reason.
-  #
-  # Facts came from Google's own model page, not from the relay's claims:
-  # 1,048,576-token context shared across input/thinking/output, 65,536
-  # default max output (long decode can go to 1M but that is not the sync
-  # path), text+image+video+audio+PDF in, text out.
-  #
-  # Probed on 2026-10-31 before writing this: plain completion 200,
-  # 140,037-token prompt 200 (40.7s), streaming 200. Image input returned
-  # 400 "Unable to process input image" — so `vision: true` above is the
-  # model's documented capability, NOT something this relay was seen doing.
-  # The relay is the unverified half.
+  # Model facts were measured, not taken from the relay's claims. The GPT 6.2
+  # rungs (2026-12-08): needle-probed context 915k (astra) / 910k (sol),
+  # needle retrieved from the far end; 6.1 keeps its measured 272k. The
+  # relay does not enforce max_tokens, so 65536 is the documented default,
+  # and image input was accepted without a 400 — `vision: true` is the
+  # model's capability, NOT something this relay was seen doing well.
+  # Moved to GPT 6.2 on 2026-12-08: the relay added gpt-6.2-astra/sol and the
+  # 6.1 window (272k measured) is a third of the 6.2 one (needle-probed
+  # 915k/910k). astra is terra's successor — there is no 6.2-terra — so every
+  # tier points at it; 6.1 rows stay in the registry as fallback.
   qpcmqam:
     provider: qpcmqam
     primary_tier: sonnet
     tiers:
-      default: {model: gpt-6.1-terra}
-      opus:    {model: gpt-6.1-terra}
-      fable:   {model: gpt-6.1-terra}
-      sonnet:  {model: gpt-6.1-terra}
-      haiku:   {model: gpt-6.1-terra}
+      default: {model: gpt-6.2-astra}
+      opus:    {model: gpt-6.2-astra}
+      fable:   {model: gpt-6.2-astra}
+      sonnet:  {model: gpt-6.2-astra}
+      haiku:   {model: gpt-6.2-sol}
 
   # ── Routing groups as a Claude Code profile ────────────────────────────
   # `groups` is not a vendor: it is the abstraction over the groups declared
@@ -299,6 +295,10 @@ aliases:
   # only these two are wanted. terra is the slow-and-deliberate one that `pro`
   # uses; sol is the faster rung for the cheap slots.
   qpcmqam-gpt-6.1-sol:                  {provider: qpcmqam, model: gpt-6.1-sol}
+  # Added 2026-12-08: the 6.2 rungs. astra replaced terra on every tier
+  # (needle-probed 915k window vs 6.1's 272k); sol stays the fast/cheap rung.
+  qpcmqam-gpt-6.2-astra:                {provider: qpcmqam, model: gpt-6.2-astra}
+  qpcmqam-gpt-6.2-sol:                  {provider: qpcmqam, model: gpt-6.2-sol}
   # omp gateway: same Anthropic endpoint, but the provider/account is resolved
   # by omp. These aliases let the groups use it as a last fallback; the direct
   # `ccp omp opencode` profile remains a sibling of `ccp opencode`.
