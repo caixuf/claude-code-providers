@@ -363,9 +363,9 @@ groups:
   # MiniMax/opencode/omp are personal and are no longer in the default groups.
   main:
     members:
-    - trae-deepseek-v4.1-flash
-    fallback:
     - ark-deepseek-v4.1-flash
+    fallback:
+    - trae-deepseek-v4.1-flash
     - claude-sonnet-5-5
     - ark-glm-5.3-flash
   pro:
