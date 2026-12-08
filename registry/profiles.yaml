@@ -289,9 +289,7 @@ aliases:
   trae-deepseek-v4.1-flash:             {provider: trae, model: DeepSeek-V4.1-Flash}
   # The two extras are selectable on their own and can also serve any group.
   trae-glm-5.3-flashx:                  {provider: trae, model: glm-5.3-flashx}
-  # Ark: the economy model is the `pro` group's primary. An alias is needed
-  # because a group member is a LiteLLM model name, not a native profile model.
-  ark-deepseek-v4.1-flash-economy:     {provider: ark, model: deepseek-v4.1-flash-economy}
+  # Ark: use the standard DeepSeek V4.1 Flash, not the economy variant.
   ark-deepseek-v4.1-flash:             {provider: ark, model: deepseek-v4.1-flash}
   ark-glm-5.3-flash:                   {provider: ark, model: glm-5.3-flash}
   # qpcmqam relay: one model, so the alias is the only way to reach it.
@@ -368,7 +366,6 @@ groups:
     - trae-deepseek-v4.1-flash
     fallback:
     - ark-deepseek-v4.1-flash
-    - ark-deepseek-v4.1-flash-economy
     - claude-sonnet-5-5
     - ark-glm-5.3-flash
   pro:
@@ -385,7 +382,7 @@ groups:
     members:
     - trae-deepseek-v4.1-flash
     fallback:
-    - ark-deepseek-v4.1-flash-economy
+    - ark-deepseek-v4.1-flash
     - claude-haiku-5-5
     - ark-glm-5.3-flash
 # Example — cheap-first, escalating to a different vendor when both are out:
