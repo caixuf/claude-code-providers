@@ -288,13 +288,11 @@ aliases:
   # which is also what the adapter matches against its live catalogue.
   trae-deepseek-v4.1-flash:             {provider: trae, model: DeepSeek-V4.1-Flash}
   # The two extras are selectable on their own and can also serve any group.
-  trae-doubao-seed-2.1-pro:             {provider: trae, model: Doubao-Seed-2.1-pro}
   trae-glm-5.3-flashx:                  {provider: trae, model: glm-5.3-flashx}
   # Ark: the economy model is the `pro` group's primary. An alias is needed
   # because a group member is a LiteLLM model name, not a native profile model.
   ark-deepseek-v4.1-flash-economy:     {provider: ark, model: deepseek-v4.1-flash-economy}
   ark-deepseek-v4.1-flash:             {provider: ark, model: deepseek-v4.1-flash}
-  ark-doubao-seed-2.1-pro:             {provider: ark, model: doubao-seed-2.1-pro}
   ark-glm-5.3-flash:                   {provider: ark, model: glm-5.3-flash}
   # qpcmqam relay: one model, so the alias is the only way to reach it.
   qpcmqam-gemini-4-argon:               {provider: qpcmqam, model: gemini-4-argon}
@@ -381,7 +379,7 @@ groups:
     - trae-glm-5.3-flashx
     fallback:
     - trae-deepseek-v4.1-flash
-    - ark-doubao-seed-2.1-pro
+    - ark-deepseek-v4.1-flash
     - claude-sonnet-5-5
   flash:
     members:
