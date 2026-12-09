@@ -30,7 +30,7 @@ conversation state. The rules that keep it that way are in
 | `deepseek/` | `deepseek-flash` | native Anthropic | 1M context |
 | `minimax/` | `MiniMax-M4` | native Anthropic | M4 default; M3.1-Flash for assistants |
 | `aiweber/` | `claude-sonnet-5-5` | native Anthropic | Sonnet 5.5 / Haiku 5.5, 1M |
-| `opencode/` | `deepseek-v4.1-flash` | bridged → LiteLLM | OpenCode Go subscription |
+| `opencode/` | `deepseek-v4.1-flash` | bridged → LiteLLM | OpenCode Go; Muse Ember free until 12/15 |
 | `trae/` | `DeepSeek-V4.1-Flash` | local adapter `:4100` | text-only default; GLM/豆包 extras |
 | `ark/` | `deepseek-v4.1-flash` | native Anthropic | Volcano Ark plan; auto + Doubao/GLM |
 | `qpcmqam/` | `gpt-6.1-terra` | bridged → LiteLLM | personal relay |
@@ -152,10 +152,10 @@ strips it before LiteLLM. Native profiles never carry it.
 `ccp groups` points at the local bridge and exposes three routing groups:
 
 ```text
-main    opencode-deepseek → MiniMax-M3.1-Flash → omp-deepseek
-pro     ark-economy → glm-5.3-flashx → opencode-deepseek
-        → MiniMax-M3.1-Flash → omp-deepseek
-flash   beam-free → MiniMax-M3.1-Flash → opencode-deepseek → omp-deepseek
+main    muse-ember-1.1-free → trae-deepseek → ark-deepseek
+        → sonnet-5.5 → ark-glm-5.3-flash
+pro     trae-glm-5.3-flashx → trae-deepseek → ark-deepseek → sonnet-5.5
+flash   trae-deepseek → ark-deepseek → haiku-5.5 → ark-glm-5.3-flash
 ```
 
 LiteLLM fails over inside the request. If one provider runs out of quota, the
@@ -164,8 +164,8 @@ aliases are the last-resort fallback and are reached through the omp gateway.
 
 The group profile advertises the **smallest** context window in its whole
 member + fallback chain: a failover must not promise more than the member that
-ends up answering can honour. `main` and `flash` carry `[1m]`; `pro` does not,
-because qpcmqam caps its chain at 272k.
+ends up answering can honour. All three groups now stay at 1M, so every tier
+carries the `[1m]` marker.
 
 ### Registry, discovery and render
 

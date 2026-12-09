@@ -71,6 +71,19 @@ providers:
         aliases: []
         tiers: []
         hints: {ctx: 1000000, max_output: 384000, vision: true}
+      # Free on OpenCode Go until 2026-12-15. Meta's lightweight execution
+      # model: 1M context, 270K output, tools/reasoning, image/video/PDF input.
+      # The Anthropic route is region-gated, so LiteLLM must keep using the
+      # proxy configured in proxy.env.
+      - name: muse-ember-1.1-free
+        ctx: 1048576
+        max_output: 270000
+        vision: true
+        system_array: null
+        endpoint_kind: anthropic
+        aliases: []
+        tiers: []
+        hints: {ctx: 1048576, max_output: 270000, vision: true}
   - name: qpcmqam
     api_base: https://ai.qpcmqam.cn/v1
     endpoint_kind: openai

@@ -182,15 +182,13 @@ PROVIDERS = {
         },
         "endpoint_kind": "anthropic",
         "auth_env": "OPENCODE_API_KEY",
-        # Both models are inside the subscription, so neither can run a
-        # balance down.
-        #
-        # The DeepSeek Flash is the primary model: it is the faster one and
-        # is used for every tier. Beam Free is kept as the free-and-unlimited
-        # option.
+        # All three are inside the subscription. DeepSeek stays the profile
+        # default; Muse Ember 1.1 is free until 2026-12-15 and leads `main`;
+        # Beam Free is retained as the old free option (it now answers 410).
         "only_models": [
             "deepseek-v4.1-flash",
             "beam-free",
+            "muse-ember-1.1-free",
         ],
         "hints": {
             # ctx 1000000 / max_output 384000 and the image modalities come from
@@ -199,6 +197,7 @@ PROVIDERS = {
             # id is lower-case here — the capitalised `DeepSeek-V4.1-Flash`
             # belongs to the Zen catalogue, a different endpoint.
             "deepseek-v4.1-flash": {"ctx": 1000000, "max_output": 384000, "vision": True},
+            "muse-ember-1.1-free": {"ctx": 1048576, "max_output": 270000, "vision": True},
             # Beam Free: Reflection AI's Beam 1.0, a 501B sparse mixture of
             # experts with 23B active, open weights, 1M context. Free for a
             # limited time, and Meta's-free tier aside it is the one model in

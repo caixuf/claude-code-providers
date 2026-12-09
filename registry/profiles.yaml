@@ -275,6 +275,8 @@ aliases:
   MiniMax-M3.1-Flash:                   {provider: minimax, model: MiniMax-M3.1-Flash}
   # OpenCode: bridged, so these resolve through LiteLLM like any bridged alias.
   opencode-deepseek-v4.1-flash:        {provider: opencode, model: deepseek-v4.1-flash}
+  # Free until 2026-12-15; the main group leads with it while the window lasts.
+  opencode-muse-ember-1.1-free:        {provider: opencode, model: muse-ember-1.1-free}
 
   # ── OpenCode Go's other model ─────────────────────────────────────────
   # Beam Free is the free-and-unlimited one, and the only model in the plan
@@ -357,15 +359,15 @@ accounts: {}
 # `ccp render` reports an unresolvable member instead of emitting a deployment
 # that 400s at request time.
 groups:
-  # 2026-12-08: company-first routing. Provider priority is Trae -> Ark
-  # (Volcano) -> Aiweber. Trae's DeepSeek Flash is the 32k-output primary;
-  # Ark supplies the high-output/pro models; Aiweber supplies Sonnet/Haiku.
-  # MiniMax/opencode/omp are personal and are no longer in the default groups.
+  # 2026-12-09: OpenCode's Muse Ember 1.1 is free until 12-15 and is the
+  # fastest short-request model here (~1s). It leads `main`; Trae is the first
+  # fallback because Ark's 429s cost ~5s before the next member is tried.
   main:
     members:
-    - ark-deepseek-v4.1-flash
+    - opencode-muse-ember-1.1-free
     fallback:
     - trae-deepseek-v4.1-flash
+    - ark-deepseek-v4.1-flash
     - claude-sonnet-5-5
     - ark-glm-5.3-flash
   pro:
