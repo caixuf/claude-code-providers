@@ -3,6 +3,7 @@ invent quota for providers that do not publish one."""
 
 from __future__ import annotations
 
+import json
 import pathlib
 import sys
 
@@ -65,3 +66,34 @@ def test_plan_marks_quota_known(monkeypatch):
     )
     data = ccp_route.plan(profiles, models)
     assert data["omp"]["remaining"] == 0.96
+
+
+def test_route_view_applies_the_local_group_overlay(tmp_path, monkeypatch):
+    """`ccp route` must show the chain LiteLLM actually got, override included."""
+    profiles = tmp_path / "profiles.yaml"
+    overlay = tmp_path / "profiles.local.yaml"
+    models = tmp_path / "models.yaml"
+    profiles.write_text(json.dumps({
+        "groups": {
+            "main": {"members": ["opencode-muse-ember-1.1-free"]},
+            "flash": {"members": ["opencode-muse-ember-1.1-free"]},
+        }
+    }))
+    overlay.write_text(json.dumps({
+        "groups": {
+            "main": {
+                "members": ["trae-glm-5.3-flashx"],
+                "fallback": ["ark-deepseek-v4.1-flash"],
+            }
+        }
+    }))
+    models.write_text(json.dumps({"providers": []}))
+    monkeypatch.setattr(ccp_route, "PROFILES", profiles)
+    monkeypatch.setattr(ccp_route, "PROFILES_LOCAL", overlay)
+    monkeypatch.setattr(ccp_route, "MODELS", models)
+
+    loaded, _ = ccp_route.load()
+    assert loaded["groups"]["main"]["members"] == ["trae-glm-5.3-flashx"]
+    assert loaded["groups"]["main"]["fallback"] == ["ark-deepseek-v4.1-flash"]
+    # The overlay names one group; the other group stays.
+    assert loaded["groups"]["flash"]["members"] == ["opencode-muse-ember-1.1-free"]

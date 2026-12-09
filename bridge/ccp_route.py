@@ -29,14 +29,17 @@ import ccp_quota  # noqa: E402
 import render_config  # noqa: E402
 
 PROFILES = REPO / "registry" / "profiles.yaml"
+PROFILES_LOCAL = REPO / "registry" / "profiles.local.yaml"
 MODELS = REPO / "registry" / "models.yaml"
 
 
 def load() -> tuple[dict, dict]:
-    return (
-        render_config.load_yaml(PROFILES),
-        render_config.load_yaml(MODELS),
-    )
+    profiles = render_config.load_yaml(PROFILES)
+    if PROFILES_LOCAL.is_file():
+        profiles = render_config.apply_local_overlay(
+            profiles, render_config.load_yaml(PROFILES_LOCAL)
+        )
+    return profiles, render_config.load_yaml(MODELS)
 
 
 def omp_health() -> dict:
