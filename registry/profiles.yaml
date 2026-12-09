@@ -360,33 +360,37 @@ accounts: {}
 # that 400s at request time.
 groups:
   # 2026-12-09: OpenCode's Muse Ember 1.1 is free until 12-15 and is the
-  # fastest short-request model here (~1s). It leads `main`; Trae is the first
-  # fallback because Ark's 429s cost ~5s before the next member is tried.
+  # fastest short-request model here (~1s), so it leads `main`/`flash`.
+  # Behind it: Ark's DeepSeek, Trae's GLM, Aiweber's Sonnet, then MiniMax.
+  # `num_retries: 0` makes the 429 hand-off immediate instead of ~5s.
   main:
     members:
     - opencode-muse-ember-1.1-free
     fallback:
-    - trae-deepseek-v4.1-flash
     - ark-deepseek-v4.1-flash
+    - trae-glm-5.3-flashx
     - claude-sonnet-5-5
-    - ark-glm-5.3-flash
+    - MiniMax-M3.1-Flash
   pro:
     # Frontdesk fast slot: Trae GLM-5.3-FlashX is the quick reception model.
-    # DeepSeek/Sonnet behind it for longer replies. GLM's 16k output sets the
-    # group clamp; frontdesk is deliberately short-form.
+    # Ark DeepSeek, Aiweber Sonnet, OpenCode's free model and MiniMax behind
+    # it. GLM's 16k output sets the group clamp; frontdesk is short-form.
     members:
     - trae-glm-5.3-flashx
     fallback:
-    - trae-deepseek-v4.1-flash
     - ark-deepseek-v4.1-flash
     - claude-sonnet-5-5
+    - opencode-muse-ember-1.1-free
+    - MiniMax-M3.1-Flash
   flash:
+    # Same shape as main, so `/model flash` is not a different world.
     members:
-    - trae-deepseek-v4.1-flash
+    - opencode-muse-ember-1.1-free
     fallback:
     - ark-deepseek-v4.1-flash
-    - claude-haiku-5-5
-    - ark-glm-5.3-flash
+    - trae-glm-5.3-flashx
+    - claude-sonnet-5-5
+    - MiniMax-M3.1-Flash
 # Example — cheap-first, escalating to a different vendor when both are out:
 #   groups:
 #     daily:

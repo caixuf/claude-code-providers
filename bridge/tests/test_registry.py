@@ -651,11 +651,11 @@ def test_omp_renders_but_stays_out_of_the_default_groups():
     assert profiles["aliases"]["omp-deepseek-v4.1-flash"]["provider"] == "omp"
 
     clamp = render_config.render_clamp(models, providers, profiles)
-    # main/flash lead with Trae's DeepSeek Flash (32k output) and keep a 32k
-    # cap; `pro` holds the 16k GLM-5.3-FlashX, which sets its tighter clamp.
-    assert clamp["main"] == 32000
+    # All three chains now include Trae's 16k GLM-5.3-FlashX, which sets the
+    # safe cap for the whole group.
+    assert clamp["main"] == 16000
     assert clamp["pro"] == 16000
-    assert clamp["flash"] == 32000
+    assert clamp["flash"] == 16000
 
 
 def test_trae_is_native_and_answers_on_the_loopback():
@@ -725,6 +725,19 @@ def test_rendered_config_has_drop_params_setting():
     text = render_config.render_config(models, providers, profiles)
     cfg = yaml.safe_load(text)
     assert cfg.get("litellm_settings", {}).get("drop_params") is True
+
+
+def test_rendered_config_fails_over_without_retrying_the_dead_member():
+    """A 429 must not be retried for seconds before the fallback answers.
+
+    Ark returns its weekly-quota 429 in ~0.2s. LiteLLM's default retries made
+    `main` take ~5.5s before Trae answered. Groups have an ordered fallback;
+    retrying the same member first only adds latency.
+    """
+    doc, profiles = _load()
+    models, providers = render_config.index_models(doc)
+    cfg = yaml.safe_load(render_config.render_config(models, providers, profiles))
+    assert cfg.get("litellm_settings", {}).get("num_retries") == 0
 
 
 
@@ -937,22 +950,41 @@ def test_field_rules_name_beam_and_nothing_else():
     assert {n.split("[", 1)[0] for n in stripped} == expected | groups
 
 
-def test_pro_group_leads_with_glm_and_keeps_deepseek_behind():
-    """Frontdesk `pro` leads with Trae GLM-5.3-FlashX; DeepSeek/Sonnet behind.
+def test_main_leads_with_the_free_opencode_model_then_company_routes():
+    """The owner's priority: free OpenCode first, then Ark, Trae, Aiweber, MiniMax.
 
-    The 2026-12-08 rewrite made pro the fast frontdesk slot: GLM is the quick
-    reception model and its 16k output deliberately sets the group clamp
-    (frontdesk is short-form). Ark's economy DeepSeek is gone — every Ark
-    slot runs the standard flash — and Trae's 570k Doubao stays out of the
-    chain: it would lower the group's advertised window from 1M.
+    `flash` is deliberately the same chain, so `/model flash` is not a
+    different routing world.
+    """
+    _doc, profiles = _load()
+    expected = {
+        "members": ["opencode-muse-ember-1.1-free"],
+        "fallback": [
+            "ark-deepseek-v4.1-flash",
+            "trae-glm-5.3-flashx",
+            "claude-sonnet-5-5",
+            "MiniMax-M3.1-Flash",
+        ],
+    }
+    assert profiles["groups"]["main"] == expected
+    assert profiles["groups"]["flash"] == expected
+
+
+def test_pro_group_leads_with_glm_then_ark_aiweber_opencode_minimax():
+    """Frontdesk `pro`: Trae GLM first, then Ark, Aiweber, OpenCode, MiniMax.
+
+    GLM's 16k output deliberately sets the group clamp (frontdesk is
+    short-form). Trae's 570k Doubao stays out of the chain: it would lower the
+    group's advertised window from 1M.
     """
     _doc, profiles = _load()
     pro = profiles["groups"]["pro"]
     assert pro["members"] == ["trae-glm-5.3-flashx"]
     assert pro["fallback"] == [
-        "trae-deepseek-v4.1-flash",
         "ark-deepseek-v4.1-flash",
         "claude-sonnet-5-5",
+        "opencode-muse-ember-1.1-free",
+        "MiniMax-M3.1-Flash",
     ]
     assert "ark-deepseek-v4.1-flash-economy" not in pro["members"] + pro["fallback"]
     assert "trae-doubao-seed-2.1-pro" not in pro["fallback"]
