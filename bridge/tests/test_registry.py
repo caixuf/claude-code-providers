@@ -950,19 +950,19 @@ def test_field_rules_name_beam_and_nothing_else():
     assert {n.split("[", 1)[0] for n in stripped} == expected | groups
 
 
-def test_main_leads_with_the_free_opencode_model_then_company_routes():
-    """The owner's priority: free OpenCode first, then Ark, Trae, Aiweber, MiniMax.
+def test_main_and_flash_lead_with_trae_glm_then_company_routes():
+    """One stable domestic-first chain: Trae GLM, Ark, Aiweber, OpenCode, MiniMax.
 
-    `flash` is deliberately the same chain, so `/model flash` is not a
-    different routing world.
+    Ark is quota-limited and OpenCode depends on a foreign exit, so neither is
+    a reliable primary. `flash` deliberately mirrors `main`.
     """
     _doc, profiles = _load()
     expected = {
-        "members": ["opencode-muse-ember-1.1-free"],
+        "members": ["trae-glm-5.3-flashx"],
         "fallback": [
             "ark-deepseek-v4.1-flash",
-            "trae-glm-5.3-flashx",
             "claude-sonnet-5-5",
+            "opencode-muse-ember-1.1-free",
             "MiniMax-M3.1-Flash",
         ],
     }
