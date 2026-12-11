@@ -796,6 +796,29 @@ def test_pool_jwt_survives_partial_failure():
     assert idx == 1
 
 
+def test_pool_jwt_survives_a_slow_account():
+    """One slow PAT must not block the bridge; the healthy account starts."""
+    class SlowAuth(tb.TraeAuth):
+        def __init__(self, pat, slow=False):
+            super().__init__(pat=pat)
+            self._slow = slow
+
+        def jwt(self, force=False):
+            if self._slow:
+                raise TimeoutError("token exchange timed out")
+            return "jwt-" + self.pat
+
+    pool = tb.TraeAuthPool([
+        SlowAuth("trae-lt-slow11", slow=True),
+        SlowAuth("trae-lt-good22", slow=False),
+    ])
+    res = pool.jwt()
+    assert res[0][1] is False
+    assert res[1][1] is True
+    assert "timed out" in res[0][2]
+    assert pool.status() == {"total": 2, "healthy": 1, "cooldown": 1}
+
+
 def test_handler_fails_over_on_429_and_does_not_retry_on_400():
     accs = [tb.TraeAuth(pat="trae-lt-aaaaaa"), tb.TraeAuth(pat="trae-lt-bbbbbb")]
     pool = tb.TraeAuthPool(accs)

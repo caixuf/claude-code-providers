@@ -72,6 +72,7 @@ import time
 import urllib.error
 import urllib.request
 import uuid
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -85,6 +86,11 @@ TRAE_IDE_VERSION_CODE = "20260206"
 # Re-exchange the PAT this long before the JWT actually lapses, so a long turn
 # never starts on a token that expires mid-stream.
 JWT_RENEW_MARGIN_MS = 10 * 60 * 1000
+
+# A bad or slow PAT must not hold the whole bridge at startup. Accounts are
+# exchanged in parallel, and this is the per-account ceiling; a slow one is
+# skipped (and cooled down) while the healthy ones start serving.
+JWT_TIMEOUT_S = 15
 
 # The catalogue changes rarely; TraeCLI itself fetches it once per process.
 CATALOGUE_TTL_S = 600
@@ -179,12 +185,16 @@ class TraeAuth:
                     "/cloudide/api/v3/trae/oauth/ExchangeToken",
                     {"RefreshToken": self.pat},
                     {"X-Client-Request-Id": logid, "X-Tt-Logid": logid},
+                    timeout=JWT_TIMEOUT_S,
                 )
                 payload = json.load(resp)
             except urllib.error.HTTPError as e:
                 raise SystemExit(
                     "Trae rejected the personal access token (HTTP %d): %s"
                     % (e.code, e.read()[:300].decode("utf-8", "replace"))) from e
+            except Exception as e:
+                raise SystemExit(
+                    "Trae token exchange failed: %s" % (e,)) from e
             if payload.get("code") != 0:
                 raise SystemExit("Trae token exchange failed: %s"
                                  % json.dumps(payload)[:300])
@@ -204,7 +214,8 @@ class TraeAuth:
             resp = self._post("/cloudide/api/v3/trae/GetUserInfo", {},
                               {"Authorization": "Cloud-IDE-JWT " + (self._jwt or ""),
                                "X-Cloudide-Token": self._jwt or "",
-                               "X-Client-Request-Id": logid, "X-Tt-Logid": logid})
+                               "X-Client-Request-Id": logid, "X-Tt-Logid": logid},
+                              timeout=JWT_TIMEOUT_S)
             self.identity = json.load(resp)
         except Exception as e:
             self._log("identity lookup skipped: %r" % (e,))
@@ -287,21 +298,41 @@ class TraeAuthPool:
         return self.accounts[0]
 
     def jwt(self, force: bool = False) -> list[tuple[int, bool, str]]:
-        """Exchange PAT->JWT for all accounts; fail only if every account fails."""
-        results: list[tuple[int, bool, str]] = []
-        ok_count = 0
-        for idx, auth in enumerate(self.accounts):
-            try:
-                auth.jwt(force=force)
-                ok_count += 1
-                results.append((idx, True, ""))
-            except SystemExit as e:
-                msg = str(e)
-                self.mark_cooldown(idx, 300.0, msg)
-                results.append((idx, False, msg))
-                print(f"[trae] WARNING: account {self.label(idx)} auth failed: {msg}",
-                      file=sys.stderr, flush=True)
-        if ok_count == 0:
+        """Exchange PAT->JWT for all accounts in parallel; skip the slow ones.
+
+        A single dead/slow PAT used to hold the whole bridge before it bound
+        its port. Each account now has its own timeout, and one failure only
+        cools that account down while the healthy ones start serving.
+        """
+        by_idx: dict[int, tuple[int, bool, str]] = {}
+        if not self.accounts:
+            return []
+
+        with ThreadPoolExecutor(max_workers=len(self.accounts)) as pool:
+            futures = {
+                pool.submit(auth.jwt, force=force): idx
+                for idx, auth in enumerate(self.accounts)
+            }
+            for future in as_completed(futures):
+                idx = futures[future]
+                try:
+                    future.result()
+                    by_idx[idx] = (idx, True, "")
+                except SystemExit as e:
+                    msg = str(e)
+                    self.mark_cooldown(idx, 300.0, msg)
+                    by_idx[idx] = (idx, False, msg)
+                    print(f"[trae] WARNING: account {self.label(idx)} auth failed: {msg}",
+                          file=sys.stderr, flush=True)
+                except Exception as e:  # timeout, DNS, TLS, ...
+                    msg = "Trae token exchange failed: %s" % (e,)
+                    self.mark_cooldown(idx, 300.0, msg)
+                    by_idx[idx] = (idx, False, msg)
+                    print(f"[trae] WARNING: account {self.label(idx)} auth failed: {msg}",
+                          file=sys.stderr, flush=True)
+
+        results = [by_idx[i] for i in sorted(by_idx)]
+        if not any(ok for _, ok, _ in results):
             raise SystemExit(results[0][2] if results else "No valid Trae accounts")
         return results
 
