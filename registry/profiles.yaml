@@ -54,7 +54,9 @@ profiles:
     primary_tier: default
     # One model on every tier. The official catalogue serves deepseek-flash
     # and deepseek-v4-pro; the Flash is the cheap one, and the tiers are not
-    # a place to buy something expensive by accident.
+    # a place to buy something expensive by accident. As of 2026-12-14 the
+    # `deepseek-flash` id serves DeepSeek-V4.1-Flash-1214, so every tier is
+    # already on the new release without a model-name change.
     tiers:
       default: {model: deepseek-flash}
       opus:    {model: deepseek-flash}

@@ -5,6 +5,10 @@ providers:
     endpoint_kind: anthropic
     auth_env: DEEPSEEK_API_KEY
     models:
+      # 2026-12-14: the API still exposes exactly two ids. `deepseek-flash`
+      # now serves DeepSeek-V4.1-Flash-1214 (that is the `/models` name and
+      # the 1214 badge), so the release needs no registry change. Versioned
+      # spellings such as deepseek-v4.1-flash-1214 are rejected with 400.
       - name: deepseek-flash
         ctx: 1048576
         max_output: 393216
