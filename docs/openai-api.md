@@ -11,7 +11,7 @@ compatibility layer, not the API.
 
 | client | base URL | credential | protocol |
 | :--- | :--- | :--- | :--- |
-| OpenAI client **straight to a relay** | e.g. `https://ai.qpcmqam.cn/v1` | that relay's key | OpenAI |
+| OpenAI client **straight to a relay** | e.g. `https://ai.isijia.cn/v1` | that relay's key | OpenAI |
 | OpenAI client **through the ccp bridge** | `http://127.0.0.1:4000/v1` | `sk-ccp-litellm-local` | OpenAI |
 | Claude Code | `http://127.0.0.1:4000` | `sk-ccp-litellm-local` | Anthropic |
 

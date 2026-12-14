@@ -85,7 +85,7 @@ providers:
         tiers: []
         hints: {ctx: 1048576, max_output: 270000, vision: true}
   - name: qpcmqam
-    api_base: https://ai.qpcmqam.cn/v1
+    api_base: https://ai.isijia.cn/v1
     endpoint_kind: openai
     auth_env: QPCMQAM_API_KEY
     models:
@@ -106,6 +106,18 @@ providers:
       # A 1x1 PNG as image_url was processed by both, same evidence
       # standard as the 6.1 rows.
       - name: gpt-6.2-astra
+        ctx: 915000
+        max_output: 65536
+        vision: true
+        system_array: null
+        endpoint_kind: openai
+        aliases: []
+        tiers: []
+        hints: {ctx: 915000, max_output: 65536, vision: true}
+      # Added 2026-12-14. The relay lists it directly; it answers as
+      # gpt-6.3-astra. Same 915K window as 6.2 astra until a needle probe says
+      # otherwise; output cap and vision follow the 6.2 row.
+      - name: gpt-6.3-astra
         ctx: 915000
         max_output: 65536
         vision: true

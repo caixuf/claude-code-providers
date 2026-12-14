@@ -25,11 +25,18 @@ _BRIDGE_DIR = Path(__file__).resolve().parent
 # Curated native responses providers and their base endpoints
 NATIVE_RESPONSES_PROVIDERS = {
     "qpcmqam": {
-        "api_base": "https://ai.qpcmqam.cn/v1",
+        # ai.qpcmqam.cn 301s here; following the redirect drops auth.
+        "api_base": "https://ai.isijia.cn/v1",
         "auth_env": "QPCMQAM_API_KEY",
         "models": {
+            "gpt-6-astra": "gpt-6-astra",
+            "gpt-6-sol": "gpt-6-sol",
+            "gpt-6-luna": "gpt-6-luna",
             "gpt-6.1-sol": "gpt-6.1-sol",
             "gpt-6.1-terra": "gpt-6.1-terra",
+            "gpt-6.2-astra": "gpt-6.2-astra",
+            "gpt-6.2-sol": "gpt-6.2-sol",
+            "gpt-6.3-astra": "gpt-6.3-astra",
             "gemini-4-argon": "gemini-4-argon",
         },
     }
@@ -38,11 +45,23 @@ NATIVE_RESPONSES_PROVIDERS = {
 # Model aliases and group mappings to native upstream (provider, real_model)
 NATIVE_RESPONSES_ROUTING = {
     "pro": ("qpcmqam", "gpt-6.1-sol"),
+    "qpcmqam-gpt-6-astra": ("qpcmqam", "gpt-6-astra"),
+    "qpcmqam-gpt-6-sol": ("qpcmqam", "gpt-6-sol"),
+    "qpcmqam-gpt-6-luna": ("qpcmqam", "gpt-6-luna"),
     "qpcmqam-gpt-6.1-sol": ("qpcmqam", "gpt-6.1-sol"),
     "qpcmqam-gpt-6.1-terra": ("qpcmqam", "gpt-6.1-terra"),
+    "qpcmqam-gpt-6.2-astra": ("qpcmqam", "gpt-6.2-astra"),
+    "qpcmqam-gpt-6.2-sol": ("qpcmqam", "gpt-6.2-sol"),
+    "qpcmqam-gpt-6.3-astra": ("qpcmqam", "gpt-6.3-astra"),
     "qpcmqam-gemini-4-argon": ("qpcmqam", "gemini-4-argon"),
+    "gpt-6-astra": ("qpcmqam", "gpt-6-astra"),
+    "gpt-6-sol": ("qpcmqam", "gpt-6-sol"),
+    "gpt-6-luna": ("qpcmqam", "gpt-6-luna"),
     "gpt-6.1-sol": ("qpcmqam", "gpt-6.1-sol"),
     "gpt-6.1-terra": ("qpcmqam", "gpt-6.1-terra"),
+    "gpt-6.2-astra": ("qpcmqam", "gpt-6.2-astra"),
+    "gpt-6.2-sol": ("qpcmqam", "gpt-6.2-sol"),
+    "gpt-6.3-astra": ("qpcmqam", "gpt-6.3-astra"),
     "gemini-4-argon": ("qpcmqam", "gemini-4-argon"),
 }
 

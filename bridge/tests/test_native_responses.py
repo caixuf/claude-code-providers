@@ -18,6 +18,8 @@ def test_fallback_alias_uses_the_litellm_deployment_name():
     """
     assert litellm_alias_for("gpt-6.1-sol") == "qpcmqam-gpt-6.1-sol"
     assert litellm_alias_for("gpt-6.1-terra") == "qpcmqam-gpt-6.1-terra"
+    assert litellm_alias_for("gpt-6.3-astra") == "qpcmqam-gpt-6.3-astra"
+    assert litellm_alias_for("gpt-6-luna") == "qpcmqam-gpt-6-luna"
     assert litellm_alias_for("gemini-4-argon") == "qpcmqam-gemini-4-argon"
     assert litellm_alias_for("pro[1m]") == "qpcmqam-gpt-6.1-sol"
     assert litellm_alias_for("main") is None
@@ -28,7 +30,7 @@ def test_resolve_pro():
     route = resolve_native_responses("pro", "/v1/responses")
     assert route is not None
     url, token, real_model = route
-    assert url == "https://ai.qpcmqam.cn/v1/responses"
+    assert url == "https://ai.isijia.cn/v1/responses"
     assert real_model == "gpt-6.1-sol"
     assert token.startswith("sk-")
 
@@ -37,7 +39,7 @@ def test_resolve_pro_bracketed():
     route = resolve_native_responses("pro[1m]", "/v1/responses")
     assert route is not None
     url, token, real_model = route
-    assert url == "https://ai.qpcmqam.cn/v1/responses"
+    assert url == "https://ai.isijia.cn/v1/responses"
     assert real_model == "gpt-6.1-sol"
 
 
@@ -53,6 +55,13 @@ def test_resolve_qpcmqam_models():
     route_argon = resolve_native_responses("gemini-4-argon", "/v1/responses")
     assert route_argon is not None
     assert route_argon[2] == "gemini-4-argon"
+
+    route_63 = resolve_native_responses("qpcmqam-gpt-6.3-astra", "/v1/responses")
+    assert route_63 is not None
+    assert route_63[2] == "gpt-6.3-astra"
+    route_luna = resolve_native_responses("gpt-6-luna", "/v1/responses")
+    assert route_luna is not None
+    assert route_luna[2] == "gpt-6-luna"
 
 
 def test_non_responses_path_ignored():

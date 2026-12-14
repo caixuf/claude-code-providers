@@ -167,7 +167,7 @@ profiles:
       sonnet:  {model: deepseek-v4.1-flash}
       haiku:   {model: glm-5.3-flash}
 
-  # ── qpcmqam relay (ai.qpcmqam.cn) ─────────────────────────────────────
+  # ── qpcmqam / String AI relay (ai.isijia.cn) ──────────────────────────
   # A personal OpenAI-compatible relay. Bridged, not native: it speaks Chat
   # Completions, so it renders through LiteLLM like opencode.
   #
@@ -177,18 +177,18 @@ profiles:
   # relay does not enforce max_tokens, so 65536 is the documented default,
   # and image input was accepted without a 400 — `vision: true` is the
   # model's capability, NOT something this relay was seen doing well.
-  # Moved to GPT 6.2 on 2026-12-08: the relay added gpt-6.2-astra/sol and the
-  # 6.1 window (272k measured) is a third of the 6.2 one (needle-probed
-  # 915k/910k). astra is terra's successor — there is no 6.2-terra — so every
-  # tier points at it; 6.1 rows stay in the registry as fallback.
+  # Moved to GPT 6.3 Astra on 2026-12-14. The relay lists gpt-6.3-astra and
+  # answers as that id; it keeps 6.2 astra's 915K window until a needle probe
+  # says otherwise. 6.2/6.1 rows stay in the registry as fallback; sol remains
+  # the fast Haiku slot.
   qpcmqam:
     provider: qpcmqam
     primary_tier: sonnet
     tiers:
-      default: {model: gpt-6.2-astra}
-      opus:    {model: gpt-6.2-astra}
-      fable:   {model: gpt-6.2-astra}
-      sonnet:  {model: gpt-6.2-astra}
+      default: {model: gpt-6.3-astra}
+      opus:    {model: gpt-6.3-astra}
+      fable:   {model: gpt-6.3-astra}
+      sonnet:  {model: gpt-6.3-astra}
       haiku:   {model: gpt-6.2-sol}
 
   # ── Routing groups as a Claude Code profile ────────────────────────────
@@ -301,6 +301,8 @@ aliases:
   # (needle-probed 915k window vs 6.1's 272k); sol stays the fast/cheap rung.
   qpcmqam-gpt-6.2-astra:                {provider: qpcmqam, model: gpt-6.2-astra}
   qpcmqam-gpt-6.2-sol:                  {provider: qpcmqam, model: gpt-6.2-sol}
+  # Added 2026-12-14: the current Astra rung on every non-Haiku tier.
+  qpcmqam-gpt-6.3-astra:                {provider: qpcmqam, model: gpt-6.3-astra}
   # omp gateway: same Anthropic endpoint, but the provider/account is resolved
   # by omp. These aliases let the groups use it as a last fallback; the direct
   # `ccp omp opencode` profile remains a sibling of `ccp opencode`.

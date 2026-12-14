@@ -223,21 +223,25 @@ PROVIDERS = {
         },
         "max_output_default": None,
     },
-    # ── qpcmqam relay (ai.qpcmqam.cn) ────────────────────────────────────
-    # A personal OpenAI-compatible relay. Its catalogue is OpenAI-shaped but
-    # the published context is not the billable one for the 6.1 family, so the
-    # measured 272k ceiling and the relay-only gemini values are pinned as
-    # hints. Keeping it here means a full `ccp discover` does not drop the
-    # provider the `pro` group still reaches through.
+    # ── qpcmqam / String AI relay (ai.isijia.cn) ─────────────────────────
+    # A personal OpenAI-compatible relay. The old ai.qpcmqam.cn host 301s to
+    # ai.isijia.cn; following that redirect drops Authorization across the
+    # host change, so LiteLLM answers 401. Use the final host directly.
+    # Its catalogue is OpenAI-shaped but the published context is not the
+    # billable one for the 6.1 family, so the measured 272k ceiling and the
+    # relay-only gemini values are pinned as hints. Keeping it here means a
+    # full `ccp discover` does not drop the provider the `pro` group still
+    # reaches through.
     "qpcmqam": {
-        "models_url": "https://ai.qpcmqam.cn/v1/models",
-        "api_base": "https://ai.qpcmqam.cn/v1",
+        "models_url": "https://ai.isijia.cn/v1/models",
+        "api_base": "https://ai.isijia.cn/v1",
         "endpoint_kind": "openai",
         "litellm_prefix": "openai/",
         "auth_env": "QPCMQAM_API_KEY",
         "auth_file": "~/.config/litellm/proxy.env",
         "only_models": [
             "gemini-4-argon",
+            "gpt-6.3-astra",
             "gpt-6.2-astra",
             "gpt-6.2-sol",
             "gpt-6.1-terra",
@@ -254,6 +258,9 @@ PROVIDERS = {
             # same evidence standard as the 6.1 rows.
             "gpt-6.2-astra": {"ctx": 915000, "max_output": 65536, "vision": True},
             "gpt-6.2-sol": {"ctx": 910000, "max_output": 65536, "vision": True},
+            # Relay's 2026-12-14 addition. Same window/cap as 6.2 astra until
+            # a needle probe proves otherwise.
+            "gpt-6.3-astra": {"ctx": 915000, "max_output": 65536, "vision": True},
             "gpt-6.1-terra": {"ctx": 272000, "max_output": 65536, "vision": True},
             "gpt-6.1-sol": {"ctx": 272000, "max_output": 65536, "vision": True},
         },

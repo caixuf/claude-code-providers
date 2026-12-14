@@ -33,7 +33,7 @@ conversation state. The rules that keep it that way are in
 | `opencode/` | `deepseek-v4.1-flash` | bridged → LiteLLM | OpenCode Go; Muse Ember free until 12/15 |
 | `trae/` | `DeepSeek-V4.1-Flash` | local adapter `:4100` | text-only default; GLM/豆包 extras |
 | `ark/` | `deepseek-v4.1-flash` | native Anthropic | Volcano Ark plan; auto + Doubao/GLM |
-| `qpcmqam/` | `gpt-6.1-terra` | bridged → LiteLLM | personal relay |
+| `qpcmqam/` | `gpt-6.3-astra` | bridged → LiteLLM | personal relay |
 | `groups/` | `main` | bridged → LiteLLM | `main` / `pro` / `flash` routing groups |
 | `omp-opencode/` | `opencode-go/deepseek-v4.1-flash` | omp gateway `:4010` | dynamic, after `ccp omp` |
 
