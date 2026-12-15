@@ -68,18 +68,18 @@ profiles:
     provider: minimax
     native: true
     primary_tier: default
-    # The user's programming model is M4: the 3T-class flagship shipped on
-    # 2026-12-03 with a 1M context, 256K output and image/video input. Every
-    # tier points at it. DeepSeek-Flash (MiniMax's self-deployed DeepSeek
-    # V4.1 Flash) stays in the registry for the Hermes assistants instead
-    # (selectable with `ccp minimax DeepSeek-Flash`), but it is not the
-    # default and M3.1-Flash/M3 are gone.
+    # The profile's main model is DeepSeek-Flash: MiniMax's self-deployed
+    # DeepSeek V4.1 Flash (on the M Plan since 2026-12-13), the same model
+    # the Hermes bots and the group fallbacks use. Every tier points at it.
+    # M4 (the 3T-class flagship shipped 2026-12-03, 1M context, 256K output,
+    # image/video input) stays selectable with `ccp minimax MiniMax-M4` for
+    # heavy sessions, but it is not the default; M3.1-Flash/M3 are gone.
     tiers:
-      default: {model: MiniMax-M4}
-      opus:    {model: MiniMax-M4}
-      fable:   {model: MiniMax-M4}
-      sonnet:  {model: MiniMax-M4}
-      haiku:   {model: MiniMax-M4}
+      default: {model: DeepSeek-Flash}
+      opus:    {model: DeepSeek-Flash}
+      fable:   {model: DeepSeek-Flash}
+      sonnet:  {model: DeepSeek-Flash}
+      haiku:   {model: DeepSeek-Flash}
 
   # ── AIWeber Claude relay (user-api-01.aiweber.com) ─────────────────────
   # Anthropic-native relay. It accepts the latest Sonnet directly but politely
@@ -272,10 +272,10 @@ aliases:
   # source of truth, and the two disagreed — this file said 1000000 where
   # the registry said 1048576, and 168000 where it said 1000000 — while
   # nothing read the alias copy at all.
-  # MiniMax's assistant model. The `minimax` profile defaults to M4 for the
-  # user's own sessions; the Hermes bots use DeepSeek-Flash (MiniMax's
-  # self-deployed DeepSeek V4.1 Flash, on the M Plan since 2026-12-13), and
-  # this alias is what makes that exact model name a LiteLLM deployment. The
+  # MiniMax's main model: the `minimax` profile's every tier and the Hermes
+  # bots both use DeepSeek-Flash (MiniMax's self-deployed DeepSeek V4.1
+  # Flash, on the M Plan since 2026-12-13), and this alias is what makes
+  # that exact model name a LiteLLM deployment. The
   # bare upstream spelling is deliberate: it resolves both direct against
   # api.minimaxi.com and through the bridge, so bot configs carrying either
   # shape swap M3.1-Flash for it with one substitution.

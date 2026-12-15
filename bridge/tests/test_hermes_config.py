@@ -144,10 +144,12 @@ def test_every_provider_resolves_to_a_name_the_proxy_actually_emits(provider):
 def test_a_provider_without_an_alias_uses_the_registry_id():
     """Only aliased providers get a `provider-model` name; the rest are bare.
 
-    Minimax and Deepseek have no entries in the alias table, and inventing one
-    (`minimax-MiniMax-M4`) would name a deployment that does not exist.
+    Deepseek has no entry in the alias table, and inventing one
+    (`deepseek-deepseek-flash`) would name a deployment that does not exist.
+    Minimax's default tier is DeepSeek-Flash, whose alias keeps the bare
+    upstream spelling, so it resolves to that same name.
     """
-    assert hermes_config.resolve("minimax", None)["name"] == "MiniMax-M4"
+    assert hermes_config.resolve("minimax", None)["name"] == "DeepSeek-Flash"
     assert hermes_config.resolve("deepseek", None)["name"] == "deepseek-flash"
     # ...while an aliased one prefers the short name, never the upstream id.
     assert hermes_config.resolve("opencode", None)["name"] == "opencode-deepseek-v4.1-flash"

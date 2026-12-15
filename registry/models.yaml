@@ -22,10 +22,11 @@ providers:
     endpoint_kind: anthropic
     auth_env: MINIMAX_PLAN_API_KEY
     models:
-      # M4 is the default programming model: 3T-class, 1M context, 256K
-      # output, multimodal input. Measured against the CN Anthropic endpoint
-      # on 2026-12-03: max_tokens=262144 answers 200, 262145 is rejected.
-      # DeepSeek-Flash stays for the assistants; M3.1-Flash and M3 are gone.
+      # The heavyweight: 3T-class, 1M context, 256K output, multimodal
+      # input. Measured against the CN Anthropic endpoint on 2026-12-03:
+      # max_tokens=262144 answers 200, 262145 is rejected. A selectable
+      # model, not the profile default — DeepSeek-Flash below carries every
+      # tier; M3.1-Flash and M3 are gone.
       - name: MiniMax-M4
         ctx: 1000000
         max_output: 262144
@@ -35,9 +36,8 @@ providers:
         aliases: []
         tiers: []
         hints: {ctx: 1000000, max_output: 262144, vision: true}
-      # Kept for the assistants, not for the picker's default. M4 is the
-      # user's programming model; this is the cheaper fallback the Hermes
-      # bots use, and the last member of main/pro/flash. MiniMax self-deploys
+      # The minimax profile's main model on every tier, the Hermes bots'
+      # model, and the last member of main/pro/flash. MiniMax self-deploys
       # DeepSeek's V4.1 Flash (announced 2026-12-13, open to every M Plan
       # tier) and serves it as `DeepSeek-Flash`; it replaced
       # MiniMax-M3.1-Flash in that slot on 2026-12-15. Facts are DeepSeek's

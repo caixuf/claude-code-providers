@@ -61,10 +61,10 @@ PROVIDERS = {
         "profile_file": "~/.claude/providers/deepseek.json",
         "max_output_default": 393216,
     },
-    # MiniMax keeps two ids on purpose: M4 is the user's programming model,
-    # DeepSeek-Flash (its self-deployed DeepSeek V4.1 Flash) is the cheaper
-    # model the Hermes assistants keep using. M3.1-Flash/M3 are gone, so
-    # ``only_models`` keeps a refresh from re-introducing them.
+    # MiniMax keeps two ids on purpose: DeepSeek-Flash (its self-deployed
+    # DeepSeek V4.1 Flash) is the profile's main model and the Hermes
+    # assistants' model; M4 is the selectable heavyweight. M3.1-Flash/M3 are
+    # gone, so ``only_models`` keeps a refresh from re-introducing them.
     #
     # Two properties of this endpoint shape the discovery entry:
     #   * ``GET /v1/models`` returns ids and nothing else — no context window, no
