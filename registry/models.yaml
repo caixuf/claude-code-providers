@@ -25,7 +25,7 @@ providers:
       # M4 is the default programming model: 3T-class, 1M context, 256K
       # output, multimodal input. Measured against the CN Anthropic endpoint
       # on 2026-12-03: max_tokens=262144 answers 200, 262145 is rejected.
-      # M3.1-Flash stays for the assistants; M3 is gone.
+      # DeepSeek-Flash stays for the assistants; M3.1-Flash and M3 are gone.
       - name: MiniMax-M4
         ctx: 1000000
         max_output: 262144
@@ -36,18 +36,25 @@ providers:
         tiers: []
         hints: {ctx: 1000000, max_output: 262144, vision: true}
       # Kept for the assistants, not for the picker's default. M4 is the
-      # user's programming model; M3.1-Flash is the cheaper fallback the Hermes
-      # bots keep using. Its standalone LiteLLM name is emitted by the alias
-      # table below, so old bot configs keep working without carrying M4 costs.
-      - name: MiniMax-M3.1-Flash
-        ctx: 1000000
-        max_output: 524288
+      # user's programming model; this is the cheaper fallback the Hermes
+      # bots use, and the last member of main/pro/flash. MiniMax self-deploys
+      # DeepSeek's V4.1 Flash (announced 2026-12-13, open to every M Plan
+      # tier) and serves it as `DeepSeek-Flash`; it replaced
+      # MiniMax-M3.1-Flash in that slot on 2026-12-15. Facts are DeepSeek's
+      # official catalogue numbers for the same weights — the MiniMax
+      # catalogue publishes none — confirmed against the endpoint: the
+      # Anthropic face answers 200, max_tokens=393216 is accepted, and an
+      # image input is processed (200, image-aware) on the OpenAI face.
+      # Its standalone LiteLLM name is emitted by the alias table below.
+      - name: DeepSeek-Flash
+        ctx: 1048576
+        max_output: 393216
         vision: true
         system_array: null
         endpoint_kind: anthropic
         aliases: []
         tiers: []
-        hints: {ctx: 1000000, max_output: 524288, vision: true}
+        hints: {ctx: 1048576, max_output: 393216, vision: true}
   - name: opencode
     api_base: https://opencode.ai/inference/go/anthropic
     endpoint_kind: anthropic

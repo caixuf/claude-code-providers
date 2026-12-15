@@ -963,7 +963,7 @@ def test_main_and_flash_lead_with_trae_glm_then_company_routes():
             "ark-deepseek-v4.1-flash",
             "claude-sonnet-5-5",
             "opencode-muse-ember-1.1-free",
-            "MiniMax-M3.1-Flash",
+            "DeepSeek-Flash",
         ],
     }
     assert profiles["groups"]["main"] == expected
@@ -984,7 +984,7 @@ def test_pro_group_leads_with_glm_then_ark_aiweber_opencode_minimax():
         "ark-deepseek-v4.1-flash",
         "claude-sonnet-5-5",
         "opencode-muse-ember-1.1-free",
-        "MiniMax-M3.1-Flash",
+        "DeepSeek-Flash",
     ]
     assert "ark-deepseek-v4.1-flash-economy" not in pro["members"] + pro["fallback"]
     assert "trae-doubao-seed-2.1-pro" not in pro["fallback"]

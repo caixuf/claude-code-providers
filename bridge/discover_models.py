@@ -62,8 +62,9 @@ PROVIDERS = {
         "max_output_default": 393216,
     },
     # MiniMax keeps two ids on purpose: M4 is the user's programming model,
-    # M3.1-Flash is the cheaper model the Hermes assistants keep using. M3 is
-    # gone, so ``only_models`` keeps a refresh from re-introducing it.
+    # DeepSeek-Flash (its self-deployed DeepSeek V4.1 Flash) is the cheaper
+    # model the Hermes assistants keep using. M3.1-Flash/M3 are gone, so
+    # ``only_models`` keeps a refresh from re-introducing them.
     #
     # Two properties of this endpoint shape the discovery entry:
     #   * ``GET /v1/models`` returns ids and nothing else — no context window, no
@@ -94,14 +95,18 @@ PROVIDERS = {
         "profile_file": "~/.claude/providers/minimax.json",
         "only_models": [
             "MiniMax-M4",
-            "MiniMax-M3.1-Flash",
+            "DeepSeek-Flash",
         ],
         # Per-model facts the catalogue does not publish. `hints` is the
         # discovery mechanism for exactly this shape: a value here survives a
         # refresh instead of being re-derived (and lost) from an empty entry.
         "hints": {
             "MiniMax-M4": {"ctx": 1000000, "max_output": 262144, "vision": True},
-            "MiniMax-M3.1-Flash": {"ctx": 1000000, "max_output": 524288, "vision": True},
+            # DeepSeek's official catalogue facts for the same weights; the
+            # MiniMax catalogue publishes none. Confirmed 2026-12-15: the
+            # Anthropic face answers 200 and accepts max_tokens=393216, and
+            # the OpenAI face processes an image input (200).
+            "DeepSeek-Flash": {"ctx": 1048576, "max_output": 393216, "vision": True},
         },
         "max_output_default": None,
     },

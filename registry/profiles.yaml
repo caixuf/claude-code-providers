@@ -70,9 +70,10 @@ profiles:
     primary_tier: default
     # The user's programming model is M4: the 3T-class flagship shipped on
     # 2026-12-03 with a 1M context, 256K output and image/video input. Every
-    # tier points at it. M3.1-Flash stays in the registry for the Hermes
-    # assistants (and is selectable with `ccp minimax MiniMax-M3.1-Flash`),
-    # but it is not the default and M3 is gone.
+    # tier points at it. DeepSeek-Flash (MiniMax's self-deployed DeepSeek
+    # V4.1 Flash) stays in the registry for the Hermes assistants instead
+    # (selectable with `ccp minimax DeepSeek-Flash`), but it is not the
+    # default and M3.1-Flash/M3 are gone.
     tiers:
       default: {model: MiniMax-M4}
       opus:    {model: MiniMax-M4}
@@ -272,9 +273,13 @@ aliases:
   # the registry said 1048576, and 168000 where it said 1000000 — while
   # nothing read the alias copy at all.
   # MiniMax's assistant model. The `minimax` profile defaults to M4 for the
-  # user's own sessions; the Hermes bots keep the cheaper M3.1-Flash, and this
-  # alias is what makes that exact model name a LiteLLM deployment.
-  MiniMax-M3.1-Flash:                   {provider: minimax, model: MiniMax-M3.1-Flash}
+  # user's own sessions; the Hermes bots use DeepSeek-Flash (MiniMax's
+  # self-deployed DeepSeek V4.1 Flash, on the M Plan since 2026-12-13), and
+  # this alias is what makes that exact model name a LiteLLM deployment. The
+  # bare upstream spelling is deliberate: it resolves both direct against
+  # api.minimaxi.com and through the bridge, so bot configs carrying either
+  # shape swap M3.1-Flash for it with one substitution.
+  DeepSeek-Flash:                       {provider: minimax, model: DeepSeek-Flash}
   # OpenCode: bridged, so these resolve through LiteLLM like any bridged alias.
   opencode-deepseek-v4.1-flash:        {provider: opencode, model: deepseek-v4.1-flash}
   # Free until 2026-12-15; the main group leads with it while the window lasts.
@@ -375,7 +380,7 @@ groups:
     - ark-deepseek-v4.1-flash
     - claude-sonnet-5-5
     - opencode-muse-ember-1.1-free
-    - MiniMax-M3.1-Flash
+    - DeepSeek-Flash
   pro:
     # Frontdesk fast slot: Trae GLM-5.3-FlashX is the quick reception model.
     # Ark DeepSeek, Aiweber Sonnet, OpenCode's free model and MiniMax behind
@@ -386,7 +391,7 @@ groups:
     - ark-deepseek-v4.1-flash
     - claude-sonnet-5-5
     - opencode-muse-ember-1.1-free
-    - MiniMax-M3.1-Flash
+    - DeepSeek-Flash
   flash:
     # Same shape as main, so `/model flash` is not a different world.
     members:
@@ -395,7 +400,7 @@ groups:
     - ark-deepseek-v4.1-flash
     - claude-sonnet-5-5
     - opencode-muse-ember-1.1-free
-    - MiniMax-M3.1-Flash
+    - DeepSeek-Flash
 # Example — cheap-first, escalating to a different vendor when both are out:
 #   groups:
 #     daily:
