@@ -370,16 +370,18 @@ accounts: {}
 # `ccp render` reports an unresolvable member instead of emitting a deployment
 # that 400s at request time.
 groups:
-  # 2026-12-11: one stable domestic-first chain on every machine. Trae GLM
-  # leads main/pro/flash; Ark, Aiweber, OpenCode and MiniMax follow. Ark is
-  # quota-limited until 12-14 and OpenCode depends on a working foreign exit,
-  # so neither is a reliable primary. `num_retries: 0` keeps a 429 hand-off
-  # immediate.
+  # 2026-12-11: one stable domestic-first chain on every machine. Since
+  # 2026-12-16 Ark leads `main` (quota restored, DeepSeek 1214 verified
+  # live); Trae GLM still leads `pro`/`flash` and is `main`'s first fallback.
+  # Aiweber, OpenCode and MiniMax follow in every chain. `num_retries: 0`
+  # keeps a 429 hand-off immediate.
   main:
+    # Ark first. Trae GLM stays in the chain as first fallback, so the 16k
+    # group clamp it imposes still applies to `main`.
     members:
-    - trae-glm-5.3-flashx
-    fallback:
     - ark-deepseek-v4.1-flash
+    fallback:
+    - trae-glm-5.3-flashx
     - claude-sonnet-5-5
     - opencode-muse-ember-1.1-free
     - DeepSeek-Flash

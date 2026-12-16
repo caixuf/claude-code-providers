@@ -950,14 +950,25 @@ def test_field_rules_name_beam_and_nothing_else():
     assert {n.split("[", 1)[0] for n in stripped} == expected | groups
 
 
-def test_main_and_flash_lead_with_trae_glm_then_company_routes():
-    """One stable domestic-first chain: Trae GLM, Ark, Aiweber, OpenCode, MiniMax.
+def test_main_leads_with_ark_flash_still_leads_with_trae_glm():
+    """`main`: Ark DeepSeek first, then Trae GLM, Aiweber, OpenCode, MiniMax.
 
-    Ark is quota-limited and OpenCode depends on a foreign exit, so neither is
-    a reliable primary. `flash` deliberately mirrors `main`.
+    Ark's quota is restored and its published DeepSeek 1214 row verified
+    live (2026-12-16), so it leads `main`; `flash` keeps the Trae-led chain
+    it has had since 2026-12-11. Trae GLM stays in `main`'s chain as first
+    fallback, so the 16k clamp still applies.
     """
     _doc, profiles = _load()
-    expected = {
+    assert profiles["groups"]["main"] == {
+        "members": ["ark-deepseek-v4.1-flash"],
+        "fallback": [
+            "trae-glm-5.3-flashx",
+            "claude-sonnet-5-5",
+            "opencode-muse-ember-1.1-free",
+            "DeepSeek-Flash",
+        ],
+    }
+    assert profiles["groups"]["flash"] == {
         "members": ["trae-glm-5.3-flashx"],
         "fallback": [
             "ark-deepseek-v4.1-flash",
@@ -966,8 +977,6 @@ def test_main_and_flash_lead_with_trae_glm_then_company_routes():
             "DeepSeek-Flash",
         ],
     }
-    assert profiles["groups"]["main"] == expected
-    assert profiles["groups"]["flash"] == expected
 
 
 def test_pro_group_leads_with_glm_then_ark_aiweber_opencode_minimax():
