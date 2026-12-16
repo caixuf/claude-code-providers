@@ -164,10 +164,10 @@ profiles:
     primary_tier: default
     long_context: true
     tiers:
-      default: {model: deepseek-v4.1-flash}
-      opus:    {model: deepseek-v4.1-flash}
-      fable:   {model: deepseek-v4.1-flash}
-      sonnet:  {model: deepseek-v4.1-flash}
+      default: {model: deepseek-v4.1-flash-1214}
+      opus:    {model: deepseek-v4.1-flash-1214}
+      fable:   {model: deepseek-v4.1-flash-1214}
+      sonnet:  {model: deepseek-v4.1-flash-1214}
       haiku:   {model: glm-5.3-flash}
 
   # ── qpcmqam / String AI relay (ai.isijia.cn) ──────────────────────────
@@ -294,8 +294,10 @@ aliases:
   trae-deepseek-v4.1-flash:             {provider: trae, model: DeepSeek-V4.1-Flash}
   # The two extras are selectable on their own and can also serve any group.
   trae-glm-5.3-flashx:                  {provider: trae, model: glm-5.3-flashx}
-  # Ark: use the standard DeepSeek V4.1 Flash, not the economy variant.
-  ark-deepseek-v4.1-flash:             {provider: ark, model: deepseek-v4.1-flash}
+  # Ark: use the standard DeepSeek V4.1 Flash (the published -1214 row), not
+  # the economy variant. The alias name keeps the shorter spelling — it is
+  # what the groups and bot configs already carry.
+  ark-deepseek-v4.1-flash:             {provider: ark, model: deepseek-v4.1-flash-1214}
   ark-glm-5.3-flash:                   {provider: ark, model: glm-5.3-flash}
   # qpcmqam relay: one model, so the alias is the only way to reach it.
   qpcmqam-gemini-4-argon:               {provider: qpcmqam, model: gemini-4-argon}

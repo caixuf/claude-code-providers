@@ -538,7 +538,7 @@ def test_ark_is_a_native_volcano_plan_provider():
     assert spec["native"] is True
     assert spec["provider"] == "ark"
     assert spec["long_context"] is True
-    assert spec["tiers"]["default"]["model"] == "deepseek-v4.1-flash"
+    assert spec["tiers"]["default"]["model"] == "deepseek-v4.1-flash-1214"
     assert spec["tiers"]["haiku"]["model"] == "glm-5.3-flash"
 
     models, providers = render_config.index_models(doc)
@@ -546,7 +546,7 @@ def test_ark_is_a_native_volcano_plan_provider():
     assert providers["ark"]["auth_env"] == "ARK_API_KEY"
     known = {m for (p, m) in models if p == "ark"}
     assert {
-        "ark-code-latest", "deepseek-v4.1-flash",
+        "ark-code-latest", "deepseek-v4.1-flash-1214",
         "deepseek-v4.1-flash-economy", "doubao-seed-2.1-pro",
         "doubao-seed-evolving", "glm-5.3-flash",
     } <= known
@@ -555,7 +555,7 @@ def test_ark_is_a_native_volcano_plan_provider():
         "ark", spec, models, providers, render_config._alias_index(profiles), profiles
     ))["env"]
     assert env["ANTHROPIC_BASE_URL"] == "https://ark.cn-beijing.volces.com/api/plan"
-    assert env["ANTHROPIC_MODEL"] == "deepseek-v4.1-flash[1m]"
+    assert env["ANTHROPIC_MODEL"] == "deepseek-v4.1-flash-1214[1m]"
     assert env["ANTHROPIC_DEFAULT_HAIKU_MODEL"] == "glm-5.3-flash[1m]"
 
 

@@ -244,20 +244,24 @@ providers:
         aliases: []
         tiers: []
       # The four models that replace the Trae catalogue, plus the economy
-      # variant that leads the `pro` group. The plan's own table says all of
-      # these are 1M-context and multimodal; the figures below are plan facts,
-      # not the older Trae endpoint's.
-      - name: deepseek-v4.1-flash
-        ctx: 1000000
-        max_output: 384000
+      # variant (kept registered, deliberately not aliased into any group).
+      # The plan catalogue (/api/plan/v3/models) publishes the facts below:
+      # 1M-context, multimodal, 393216-token output for both DeepSeek rows.
+      # 2026-12-16: the standard row is the published
+      # `deepseek-v4.1-flash-1214` (catalogue version 261214; it answers as
+      # deepseek-v4-1-flash-1214-261214). The bare `deepseek-v4.1-flash` id
+      # left the catalogue but still routes to the same 1214 deployment.
+      - name: deepseek-v4.1-flash-1214
+        ctx: 1048576
+        max_output: 393216
         vision: true
         system_array: null
         endpoint_kind: anthropic
         aliases: []
         tiers: []
       - name: deepseek-v4.1-flash-economy
-        ctx: 1000000
-        max_output: 384000
+        ctx: 1048576
+        max_output: 393216
         vision: true
         system_array: null
         endpoint_kind: anthropic

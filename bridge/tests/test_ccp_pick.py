@@ -177,9 +177,9 @@ def test_native_models_get_the_1m_marker_only_with_long_context():
     assert rc == 0
     assert kv(out)["MODEL"] == "claude-sonnet-5-5[1m]"
 
-    rc, out, _ = run("resolve", "ark", "deepseek-v4.1-flash")
+    rc, out, _ = run("resolve", "ark", "deepseek-v4.1-flash-1214")
     assert rc == 0
-    assert kv(out)["MODEL"] == "deepseek-v4.1-flash[1m]"
+    assert kv(out)["MODEL"] == "deepseek-v4.1-flash-1214[1m]"
 
     rc, out, _ = run("resolve", "ark", "deepseek-v4.1-flash-economy")
     assert rc == 0
