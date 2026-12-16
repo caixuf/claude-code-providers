@@ -150,6 +150,49 @@ def hermes_models(path: Path) -> list[str]:
     return out
 
 
+def hermes_direct_models(path: Path) -> set[str]:
+    """Model names a Hermes config sends to a provider *directly*.
+
+    A ``providers:`` entry whose ``base_url`` is not the bridge answers from
+    its own catalogue — xAI OAuth, OpenDesign, the direct MiniMax ``imfl``
+    entry — so its ``default_model`` naming something the bridge does not
+    serve is not a dead bot, it is a working direct route. base_url precedes
+    default_model in every entry shape these configs use, so one pass in
+    file order is enough; an entry that breaks that order is treated as
+    bridge-routed, the conservative direction.
+    """
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError:
+        return set()
+    out: set[str] = set()
+    stack: list[tuple[int, str]] = []
+    entry_base: dict[str, str] = {}
+    for line in text.splitlines():
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#"):
+            continue
+        m = _KEY_LINE.match(line)
+        if not m:
+            continue
+        indent = len(m.group("indent"))
+        key = m.group("key")
+        value = m.group("rest").split("#")[0].strip().strip("'\"")
+        while stack and stack[-1][0] >= indent:
+            stack.pop()
+        parent = stack[-1][1] if stack else None
+        top = stack[0][1] if stack else None
+        if value and top == "providers" and parent is not None:
+            if key == "base_url":
+                entry_base[parent] = value
+            elif key == "default_model":
+                base = entry_base.get(parent)
+                if base is not None and not bridge_auth.is_bridge_url(base):
+                    out.add(value)
+        stack.append((indent, key))
+    return out
+
+
 def hermes_credentials(path: Path) -> list[dict]:
     """The (base_url, api_key) pairs in a hand-written Hermes config.
 
@@ -432,7 +475,11 @@ def main(argv: list[str] | None = None) -> int:
     bots = []
     for cfg in _hermes_configs():
         models = hermes_models(cfg)
-        missing = [] if bridge_notes else [m for m in models if model_family(m) not in served_families]
+        direct = {model_family(m) for m in hermes_direct_models(cfg)}
+        missing = [] if bridge_notes else [
+            m for m in models
+            if model_family(m) not in served_families and model_family(m) not in direct
+        ]
         creds = hermes_credentials(cfg)
         bots.append({"config": str(cfg), "models": models, "missing": missing, "credentials": creds})
         for m in missing:

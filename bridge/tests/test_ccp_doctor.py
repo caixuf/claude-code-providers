@@ -82,6 +82,61 @@ def test_a_route_name_is_not_a_model():
     assert "base" not in models, "a speech model is not a bridge model"
 
 
+def test_a_direct_provider_entry_is_not_a_dead_bot(tmp_path, monkeypatch, capsys):
+    """A providers entry with its own base_url answers from its own catalogue.
+
+    xAI OAuth (`grok-4.7` at api.x.ai) and OpenDesign (`deepseek-v4.1-flash`
+    at amr-link) are direct routes: the bridge not serving those names says
+    nothing about them. Only the bridge-routed entries count.
+    """
+    path = tmp_path / "config.yaml"
+    path.write_text(
+        "model:\n"
+        "  default: main\n"
+        "  provider: custom:ccp\n"
+        "providers:\n"
+        "  ccp:\n"
+        "    base_url: http://127.0.0.1:4000/v1\n"
+        "    default_model: main\n"
+        "  xai:\n"
+        "    base_url: https://api.x.ai/v1\n"
+        "    default_model: grok-4.7\n"
+        "  opendesign:\n"
+        "    base_url: https://amr-link.open-design.ai\n"
+        "    default_model: deepseek-v4.1-flash\n"
+    )
+    direct = ccp_doctor.hermes_direct_models(path)
+    assert direct == {"grok-4.7", "deepseek-v4.1-flash"}, direct
+
+    repo = tmp_path / "repo"
+    (repo / "providers").mkdir(parents=True)
+    (repo / "providers" / "ccp.json.example").write_text(json.dumps({
+        "env": {"ANTHROPIC_MODEL": "main"},
+    }))
+    providers = tmp_path / "providers"
+    providers.mkdir()
+    (providers / "ccp.json").write_text(json.dumps({
+        "env": {"ANTHROPIC_MODEL": "main"},
+    }))
+    settings = tmp_path / "settings.json"
+    settings.write_text(json.dumps({"env": {"ANTHROPIC_MODEL": "main"}}))
+    hermes_home = tmp_path / ".hermes"
+    hermes_home.mkdir()
+    (hermes_home / "config.yaml").write_text(path.read_text())
+    monkeypatch.setenv("HERMES_HOME", str(hermes_home))
+
+    rc = ccp_doctor.main([
+        "--providers-dir", str(providers),
+        "--settings", str(settings),
+        "--repo", str(repo),
+        "--bridge", "",
+        "--config-dir", str(tmp_path / "litellm"),
+    ])
+    out = capsys.readouterr().out
+    assert rc == 0, out
+    assert "[ok]" in out, out
+
+
 def test_only_the_bots_that_run_are_audited(tmp_path, monkeypatch, capsys):
     """A profile directory is not a bot.
 
