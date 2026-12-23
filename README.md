@@ -31,7 +31,7 @@ conversation state. The rules that keep it that way are in
 | `minimax/` | `MiniMax-M4` | native Anthropic | M4 default; M3.1-Flash for assistants |
 | `aiweber/` | `claude-sonnet-5-5` | native Anthropic | Sonnet 5.5 / Haiku 5.5, 1M |
 | `opencode/` | `deepseek-v4.1-flash` | bridged → LiteLLM | OpenCode Go; Muse Ember free until 12/15 |
-| `trae/` | `DeepSeek-V4.1-Flash` | local adapter `:4100` | text-only default; GLM/豆包 extras |
+| `trae/` | `DeepSeek-V4.1-Flash` | local adapter `:4100` | text-only default; 豆包 vision extras |
 | `ark/` | `deepseek-v4.1-flash` | native Anthropic | Volcano Ark plan; auto + Doubao/GLM |
 | `qpcmqam/` | `gpt-6.3-astra` | bridged → LiteLLM | personal relay |
 | `groups/` | `main` | bridged → LiteLLM | `main` / `pro` / `flash` routing groups |
@@ -152,7 +152,7 @@ strips it before LiteLLM. Native profiles never carry it.
 `ccp groups` points at the local bridge and exposes three routing groups:
 
 ```text
-main    bailian-deepseek → ark-deepseek → trae-glm-5.3-flashx → sonnet-5.5
+main    bailian-deepseek → ark-deepseek → sonnet-5.5
         → muse-ember-1.1 → minimax-m3.1-flash
 pro     same as main
 flash   same as main

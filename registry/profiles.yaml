@@ -131,10 +131,11 @@ profiles:
   #
   # The default/sonnet tier is DeepSeek-V4.1-Flash, which is TEXT-ONLY: TraeCLI
   # substitutes "[image/png content is not supported by current model]" if an
-  # image reaches it, so a pasted screenshot silently degrades. Doubao-Seed-2.1-pro,
-  # Doubao-Seed-Evolving, GLM-5.3-FlashX and GLM-5.4 are kept selectable with
-  # `ccp trae <model>` for vision work, but hold no tier, so a Claude Code slot
-  # cannot drift onto them.
+  # image reaches it, so a pasted screenshot silently degrades. The two
+  # Doubao rungs are kept selectable with `ccp trae <model>` for vision
+  # work, but hold no tier, so a Claude Code slot cannot drift onto them.
+  # No GLM rung is registered for Trae at all (2026-12-23: too expensive
+  # per credit); Trae is DeepSeek-only outside the Doubao vision extras.
   # Names are registry names (Trae `config_name`), which is what the adapter
   # matches against the live catalogue.
   trae:
@@ -168,7 +169,7 @@ profiles:
       opus:    {model: deepseek-v4.1-flash-1214}
       fable:   {model: deepseek-v4.1-flash-1214}
       sonnet:  {model: deepseek-v4.1-flash-1214}
-      haiku:   {model: glm-5.3-flash}
+      haiku:   {model: deepseek-v4.1-flash-1214}
 
   # ── qpcmqam / String AI relay (ai.isijia.cn) ──────────────────────────
   # A personal OpenAI-compatible relay. Bridged, not native: it speaks Chat
@@ -317,8 +318,6 @@ aliases:
   # which is also what the adapter matches against its live catalogue.
   trae-deepseek-v4.1-flash:             {provider: trae, model: DeepSeek-V4.1-Flash}
   # Extras are selectable on their own and can also serve any group.
-  trae-glm-5.3-flashx:                  {provider: trae, model: glm-5.3-flashx}
-  trae-glm-5.4:                         {provider: trae, model: glm-5.4}
   # Ark: use the standard DeepSeek V4.1 Flash (the published -1214 row), not
   # the economy variant. The alias name keeps the shorter spelling — it is
   # what the groups and bot configs already carry.
@@ -384,12 +383,10 @@ accounts:
 # NOTE: LiteLLM allows a model in at most one group, so keep membership
 # disjoint. A member that is also an alias keeps its own entry.
 #
-# `main` is OpenCode's DeepSeek Flash, then the fastest MiniMax, then the omp
-# last resort. `pro` leads with the 1.05M-context GLM-5.3-FlashX for
-# front-end/architecture work, with Doubao Pro and the main chain behind it.
-# `flash` leads with Beam Free, then the fastest MiniMax, then the main
-# fallbacks. Trae GLM stays out of main/flash: its 16k output cap would lower
-# their group clamp.
+# `main` is Bailian's DeepSeek Flash, then Ark, Aiweber, OpenCode and the
+# fastest MiniMax. `pro`/`flash` carry the same chain. No GLM rung sits in
+# any chain (2026-12-23: too expensive per Credit, and its 16k output cap
+# would lower the group clamp); GLM stays selectable standalone only.
 #
 # MiniMax publishes a 5-hour plan window: a 429 means *this* window is spent,
 # not that the plan is gone. It stays in every fallback chain — the next
@@ -405,31 +402,27 @@ groups:
   # 2026-12-23: Bailian DeepSeek Flash leads every group. Trae's account
   # quota and Ark's monthly quota both ran out the same day; the Bailian
   # Token Plan key was fresh, so its Flash rung became the common head and
-  # the previous chains (Ark, then Trae FlashX) moved down to fallback.
-  # GLM-5.4 was reverted out of the chains earlier the same day — it burns
-  # Trae quota far faster than FlashX; it stays selectable via trae-glm-5.4.
+  # Ark moved down to fallback. No GLM rung in any chain: GLM-5.4 led
+  # briefly on 2026-12-22, FlashX followed, and both were pulled the next
+  # day for burning quota too fast. GLM stays selectable standalone only.
   # Aiweber, OpenCode and MiniMax follow in every chain. `num_retries: 0`
   # keeps a 429 hand-off immediate.
   main:
-    # Bailian first. Ark and Trae FlashX stay in the chain behind it, so the
-    # 16k group clamp FlashX imposes still applies to `main`.
+    # Bailian first. Ark stays in the chain behind it.
     members:
     - bailian-deepseek-v4.1-flash
     fallback:
     - ark-deepseek-v4.1-flash
-    - trae-glm-5.3-flashx
     - claude-sonnet-5-5
     - opencode-muse-ember-1.1
     - DeepSeek-Flash
   pro:
     # Frontdesk slot: Bailian DeepSeek Flash is the reception model. Ark,
-    # Trae FlashX, Aiweber Sonnet, OpenCode's free model and MiniMax behind
-    # it. FlashX's 16k output sets the group clamp; frontdesk is short-form.
+    # Aiweber Sonnet, OpenCode's Ember and MiniMax behind it.
     members:
     - bailian-deepseek-v4.1-flash
     fallback:
     - ark-deepseek-v4.1-flash
-    - trae-glm-5.3-flashx
     - claude-sonnet-5-5
     - opencode-muse-ember-1.1
     - DeepSeek-Flash
@@ -439,7 +432,6 @@ groups:
     - bailian-deepseek-v4.1-flash
     fallback:
     - ark-deepseek-v4.1-flash
-    - trae-glm-5.3-flashx
     - claude-sonnet-5-5
     - opencode-muse-ember-1.1
     - DeepSeek-Flash

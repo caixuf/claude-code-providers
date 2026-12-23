@@ -545,7 +545,7 @@ def test_ark_is_a_native_volcano_plan_provider():
     assert spec["provider"] == "ark"
     assert spec["long_context"] is True
     assert spec["tiers"]["default"]["model"] == "deepseek-v4.1-flash-1214"
-    assert spec["tiers"]["haiku"]["model"] == "glm-5.3-flash"
+    assert spec["tiers"]["haiku"]["model"] == "deepseek-v4.1-flash-1214"
 
     models, providers = render_config.index_models(doc)
     assert providers["ark"]["api_base"] == "https://ark.cn-beijing.volces.com/api/plan"
@@ -562,7 +562,7 @@ def test_ark_is_a_native_volcano_plan_provider():
     ))["env"]
     assert env["ANTHROPIC_BASE_URL"] == "https://ark.cn-beijing.volces.com/api/plan"
     assert env["ANTHROPIC_MODEL"] == "deepseek-v4.1-flash-1214[1m]"
-    assert env["ANTHROPIC_DEFAULT_HAIKU_MODEL"] == "glm-5.3-flash[1m]"
+    assert env["ANTHROPIC_DEFAULT_HAIKU_MODEL"] == "deepseek-v4.1-flash-1214[1m]"
 
 
 def test_group_profile_names_groups_and_advertises_the_chain_window():
@@ -657,11 +657,11 @@ def test_omp_renders_but_stays_out_of_the_default_groups():
     assert profiles["aliases"]["omp-deepseek-v4.1-flash"]["provider"] == "omp"
 
     clamp = render_config.render_clamp(models, providers, profiles)
-    # All three chains now include Trae's 16k GLM-5.3-FlashX, which sets the
-    # safe cap for the whole group.
-    assert clamp["main"] == 16000
-    assert clamp["pro"] == 16000
-    assert clamp["flash"] == 16000
+    # No GLM rung in any chain (2026-12-23: too expensive per Credit); the
+    # smallest output cap left in every chain is Aiweber Sonnet's 128k.
+    assert clamp["main"] == 128000
+    assert clamp["pro"] == 128000
+    assert clamp["flash"] == 128000
 
 
 def test_trae_is_native_and_answers_on_the_loopback():
@@ -957,20 +957,20 @@ def test_field_rules_name_beam_and_nothing_else():
 
 
 def test_main_and_flash_lead_with_bailian_deepseek_flash():
-    """`main`/`flash`: Bailian DeepSeek Flash first, then Ark, Trae GLM,
-    Aiweber, OpenCode, MiniMax — identical chains.
+    """`main`/`flash`: Bailian DeepSeek Flash first, then Ark, Aiweber,
+    OpenCode, MiniMax — identical chains, no GLM rung anywhere.
 
     Trae's account quota and Ark's monthly quota both ran out on
     2026-12-23, so the fresh Bailian Token Plan Flash became the common
-    head; the previous chains moved down to fallback. Trae FlashX stays
-    in every chain, so the 16k clamp it imposes still applies.
+    head; Ark moved down to fallback. GLM was pulled from every chain
+    the same day (too expensive per Credit); the smallest output cap
+    left in the chain is Aiweber Sonnet's 128k.
     """
     _doc, profiles = _load()
     expected = {
         "members": ["bailian-deepseek-v4.1-flash"],
         "fallback": [
             "ark-deepseek-v4.1-flash",
-            "trae-glm-5.3-flashx",
             "claude-sonnet-5-5",
             "opencode-muse-ember-1.1",
             "DeepSeek-Flash",
@@ -981,22 +981,19 @@ def test_main_and_flash_lead_with_bailian_deepseek_flash():
 
 
 def test_pro_group_leads_with_bailian_then_ark_aiweber_opencode_minimax():
-    """Frontdesk `pro`: Bailian DeepSeek Flash first, then Ark, Trae GLM,
-    Aiweber, OpenCode, MiniMax — the same chain as `main`/`flash`.
+    """Frontdesk `pro`: Bailian DeepSeek Flash first, then Ark, Aiweber,
+    OpenCode, MiniMax — the same chain as `main`/`flash`, no GLM anywhere.
 
-    FlashX's 16k output (in fallback) deliberately sets the group clamp
-    (frontdesk is short-form). GLM-5.4 led here briefly (2026-12-22) and
-    was reverted the next day for burning Trae quota too fast; it stays
-    selectable standalone and holds no group slot. Trae's 570k Doubao
-    stays out of the chain: it would lower the group's advertised
-    window from 1M.
+    GLM-5.4 led here briefly (2026-12-22), FlashX followed, and both were
+    pulled on 2026-12-23 for burning quota too fast; no GLM rung is
+    registered for Trae any more. Trae's 570k Doubao stays out of the
+    chain: it would lower the group's advertised window from 1M.
     """
     _doc, profiles = _load()
     pro = profiles["groups"]["pro"]
     assert pro["members"] == ["bailian-deepseek-v4.1-flash"]
     assert pro["fallback"] == [
         "ark-deepseek-v4.1-flash",
-        "trae-glm-5.3-flashx",
         "claude-sonnet-5-5",
         "opencode-muse-ember-1.1",
         "DeepSeek-Flash",
