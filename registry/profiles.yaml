@@ -358,7 +358,7 @@ accounts:
 # disjoint. A member that is also an alias keeps its own entry.
 #
 # `main` is OpenCode's DeepSeek Flash, then the fastest MiniMax, then the omp
-# last resort. `pro` leads with the 1.05M-context GLM-5.4 for
+# last resort. `pro` leads with the 1.05M-context GLM-5.3-FlashX for
 # front-end/architecture work, with Doubao Pro and the main chain behind it.
 # `flash` leads with Beam Free, then the fastest MiniMax, then the main
 # fallbacks. Trae GLM stays out of main/flash: its 16k output cap would lower
@@ -377,25 +377,27 @@ accounts:
 groups:
   # 2026-12-11: one stable domestic-first chain on every machine. Since
   # 2026-12-16 Ark leads `main` (quota restored, DeepSeek 1214 verified
-  # live); Trae GLM-5.4 leads `pro`/`flash` and is `main`'s first fallback.
+  # live); Trae GLM-5.3-FlashX leads `pro`/`flash` and is `main`'s first
+  # fallback. 2026-12-23: GLM-5.4 was reverted out of the chains — it burns
+  # Trae quota far faster than FlashX; it stays selectable via trae-glm-5.4.
   # Aiweber, OpenCode and MiniMax follow in every chain. `num_retries: 0`
   # keeps a 429 hand-off immediate.
   main:
-    # Ark first. Trae GLM-5.4 stays in the chain as first fallback, so the
+    # Ark first. Trae GLM-5.3-FlashX stays in the chain as first fallback, so the
     # 16k group clamp it imposes still applies to `main`.
     members:
     - ark-deepseek-v4.1-flash
     fallback:
-    - trae-glm-5.4
+    - trae-glm-5.3-flashx
     - claude-sonnet-5-5
     - opencode-muse-ember-1.1-free
     - DeepSeek-Flash
   pro:
-    # Frontdesk slot: Trae GLM-5.4 is the reception model. Ark DeepSeek,
+    # Frontdesk slot: Trae GLM-5.3-FlashX is the reception model. Ark DeepSeek,
     # Aiweber Sonnet, OpenCode's free model and MiniMax behind it. GLM's 16k
     # output sets the group clamp; frontdesk is short-form.
     members:
-    - trae-glm-5.4
+    - trae-glm-5.3-flashx
     fallback:
     - ark-deepseek-v4.1-flash
     - claude-sonnet-5-5
@@ -404,7 +406,7 @@ groups:
   flash:
     # Same shape as main, so `/model flash` is not a different world.
     members:
-    - trae-glm-5.4
+    - trae-glm-5.3-flashx
     fallback:
     - ark-deepseek-v4.1-flash
     - claude-sonnet-5-5

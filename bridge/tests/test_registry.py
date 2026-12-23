@@ -968,14 +968,14 @@ def test_main_leads_with_ark_flash_still_leads_with_trae_glm():
     assert profiles["groups"]["main"] == {
         "members": ["ark-deepseek-v4.1-flash"],
         "fallback": [
-            "trae-glm-5.4",
+            "trae-glm-5.3-flashx",
             "claude-sonnet-5-5",
             "opencode-muse-ember-1.1-free",
             "DeepSeek-Flash",
         ],
     }
     assert profiles["groups"]["flash"] == {
-        "members": ["trae-glm-5.4"],
+        "members": ["trae-glm-5.3-flashx"],
         "fallback": [
             "ark-deepseek-v4.1-flash",
             "claude-sonnet-5-5",
@@ -989,12 +989,15 @@ def test_pro_group_leads_with_glm_then_ark_aiweber_opencode_minimax():
     """Frontdesk `pro`: Trae GLM first, then Ark, Aiweber, OpenCode, MiniMax.
 
     GLM's 16k output deliberately sets the group clamp (frontdesk is
-    short-form). Trae's 570k Doubao stays out of the chain: it would lower the
+    short-form). GLM-5.4 led here briefly (2026-12-22) and was reverted the
+    next day for burning Trae quota too fast; FlashX is the reception model
+    again, 5.4 stays selectable standalone. Trae's 570k Doubao stays out of
+    the chain: it would lower the
     group's advertised window from 1M.
     """
     _doc, profiles = _load()
     pro = profiles["groups"]["pro"]
-    assert pro["members"] == ["trae-glm-5.4"]
+    assert pro["members"] == ["trae-glm-5.3-flashx"]
     assert pro["fallback"] == [
         "ark-deepseek-v4.1-flash",
         "claude-sonnet-5-5",
