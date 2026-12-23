@@ -194,6 +194,29 @@ profiles:
       sonnet:  {model: gpt-6.3-astra}
       haiku:   {model: gpt-6.2-sol}
 
+  # ── Alibaba Bailian Token Plan (token-plan.cn-beijing) ───────────────
+  # An sk-sp key that only works on the Token Plan endpoint (see
+  # bridge/discover_models.py). Bridged like qpcmqam: Chat Completions
+  # through LiteLLM, never a native Anthropic face.
+  #
+  # Deliberately short (2026-12-23): the Token Plan /models page lists 25
+  # rows and every text model on it answered, but Credits are weighted by
+  # list price, so only the cheap rungs are registered for the tiers —
+  # DeepSeek Flash 1214 on every main tier (busy $0.3/$1.2 per M, half
+  # off-peak; fastest measured 2026-12-23) and qwen3.8-flash as Haiku
+  # (¥0.8/¥2.7 per M, the cheapest eligible rung). qwen3.7-plus stays
+  # selectable via `ccp bailian <model>` but holds no tier. No GLM rung is
+  # registered at all: too expensive per Credit to reach for by accident.
+  bailian:
+    provider: bailian
+    primary_tier: default
+    tiers:
+      default: {model: deepseek-v4.1-flash-1214}
+      opus:    {model: deepseek-v4.1-flash-1214}
+      fable:   {model: deepseek-v4.1-flash-1214}
+      sonnet:  {model: deepseek-v4.1-flash-1214}
+      haiku:   {model: qwen3.8-flash}
+
   # ── Routing groups as a Claude Code profile ────────────────────────────
   # `groups` is not a vendor: it is the abstraction over the groups declared
   # at the bottom of this file. It points at the local bridge (:4000), so the
@@ -313,6 +336,10 @@ aliases:
   qpcmqam-gpt-6.2-sol:                  {provider: qpcmqam, model: gpt-6.2-sol}
   # Added 2026-12-14: the current Astra rung on every non-Haiku tier.
   qpcmqam-gpt-6.3-astra:                {provider: qpcmqam, model: gpt-6.3-astra}
+  # Bailian Token Plan: bridged aliases for the two tier rungs only.
+  bailian-deepseek-v4.1-flash:          {provider: bailian, model: deepseek-v4.1-flash-1214}
+  bailian-qwen3.8-flash:                {provider: bailian, model: qwen3.8-flash}
+  bailian-qwen3.7-plus:                 {provider: bailian, model: qwen3.7-plus}
   # omp gateway: same Anthropic endpoint, but the provider/account is resolved
   # by omp. These aliases let the groups use it as a last fallback; the direct
   # `ccp omp opencode` profile remains a sibling of `ccp opencode`.

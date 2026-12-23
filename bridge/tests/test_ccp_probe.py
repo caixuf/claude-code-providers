@@ -74,6 +74,7 @@ def test_get_configured_models_specific_target():
         "trae",
         "opencode",
         "ark",
+        "bailian",
     }
 
 

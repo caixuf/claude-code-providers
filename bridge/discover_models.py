@@ -271,6 +271,39 @@ PROVIDERS = {
         },
         "max_output_default": None,
     },
+    # ── Alibaba Bailian Token Plan (token-plan.cn-beijing) ────────────
+    # An sk-sp provisioned key. It only works on the Token Plan endpoint:
+    # the general compatible-mode endpoint answers 401 invalid_api_key,
+    # and the Coding Plan endpoint lists models but rejects chat with
+    # "invalid access token or token expired" (measured 2026-12-23).
+    # /models there is the Token Plan catalogue; chat eligibility is
+    # per-model (glm-5 from the Coding Plan catalogue is denied 403).
+    "bailian": {
+        "models_url": "https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1/models",
+        "api_base": "https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+        "endpoint_kind": "openai",
+        "litellm_prefix": "openai/",
+        "auth_env": "BAILIAN_API_KEY",
+        "auth_file": "~/.config/litellm/proxy.env",
+        # Curated short list (2026-12-23): the Token Plan /models page lists
+        # 25 rows, but only the Flash rungs are cheap enough to reach for by
+        # accident. Prices are Credits-weighted by list price: qwen3.8-flash
+        # is ¥0.8/¥2.7 per M tokens, the DeepSeek Flash pair busy $0.3/$1.2
+        # and half that off-peak. Everything else stays unregistered.
+        "only_models": [
+            "deepseek-v4.1-flash-1214",
+            "qwen3.8-flash",
+            "qwen3.7-plus",
+        ],
+        "hints": {
+            # Facts from the alibaba-token-plan-cn catalogue (2026-12-23);
+            # chat eligibility measured the same day (all HTTP 200).
+            "deepseek-v4.1-flash-1214": {"ctx": 1000000, "max_output": 384000, "vision": True},
+            "qwen3.8-flash": {"ctx": 1000000, "max_output": 131072, "vision": True},
+            "qwen3.7-plus": {"ctx": 1000000, "max_output": 65536, "vision": True},
+        },
+        "max_output_default": None,
+    },
     "trae": {
         "models_url": None,
         "api_base": "http://127.0.0.1:4100",
@@ -550,6 +583,8 @@ NORMALIZERS = {
     # Same shape as opencode: the relay's /v1/models lists bare ids, the
     # measured ctx/max_output/vision live in the per-provider `hints`.
     "qpcmqam": norm_generic,
+    # Same shape again: Bailian's /models lists bare ids, facts in `hints`.
+    "bailian": norm_generic,
     "trae": norm_trae,
 }
 
