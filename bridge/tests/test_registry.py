@@ -962,10 +962,12 @@ def test_main_and_flash_lead_with_bailian_deepseek_flash():
 
     Trae's account quota and Ark's monthly quota both ran out on
     2026-12-23, so the fresh Bailian Token Plan Flash became the common
-    head. The Dell gateway led briefly, then was pulled from the chains
-    entirely the same day: its TTFT swings (2.5-12s measured) were
-    polluting the owner's framework benchmarks. The smallest output
-    cap left in the chain is Aiweber Sonnet's 128k.
+    head. The Dell gateway led briefly, was then pulled entirely for
+    polluting the owner's framework benchmarks (TTFT swings of 2.5-12s
+    measured), and finally restored as the very last fallback: the
+    company's own gateway, reached only once every subscription pool
+    above it is exhausted. The smallest output cap left in the chain
+    is Aiweber Sonnet's 128k.
     """
     _doc, profiles = _load()
     expected = {
@@ -975,6 +977,7 @@ def test_main_and_flash_lead_with_bailian_deepseek_flash():
             "claude-sonnet-5-5",
             "opencode-muse-ember-1.1",
             "DeepSeek-Flash",
+            "dell-glm-5.3-flash",
         ],
     }
     assert profiles["groups"]["main"] == expected
@@ -999,6 +1002,7 @@ def test_pro_group_leads_with_bailian_then_ark_aiweber_opencode_minimax():
         "claude-sonnet-5-5",
         "opencode-muse-ember-1.1",
         "DeepSeek-Flash",
+        "dell-glm-5.3-flash",
     ]
     assert "ark-deepseek-v4.1-flash-economy" not in pro["members"] + pro["fallback"]
     assert "trae-doubao-seed-2.1-pro" not in pro["fallback"]

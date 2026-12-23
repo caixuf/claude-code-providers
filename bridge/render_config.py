@@ -378,17 +378,30 @@ def render_router_settings(profiles_doc: dict) -> list[str]:
             fb.append("  - %s: [%s]" % (gname, ", ".join(targets)))
 
     out: list[str] = []
-    if fb:
+    if fb or rg:
         out.append("")
         out.append("router_settings:")
-        out.append("  fallbacks:")
-        out.extend(fb)
-    if rg:
-        if not out:
-            out.append("")
-            out.append("router_settings:")
-        out.append("  routing_groups:")
-        out.extend(rg)
+        if fb:
+            out.append("  fallbacks:")
+            out.extend(fb)
+        # TCP-style failure handling on top of LiteLLM's native cooldown:
+        # the first failure cools the deployment immediately (the fast-
+        # retransmit analogue — the request falls through the chain in the
+        # same round trip instead of re-trying a quota-dead deployment on
+        # every following request), then it is skipped outright for
+        # cooldown_time (the RTO). Expiry is the half-open probe: one real
+        # request tries it again, success clears the state, failure
+        # re-arms the same interval, so a dead deployment costs at most
+        # one wasted probe per interval instead of one per request. A
+        # provider Retry-After header (429) still overrides this default
+        # inside LiteLLM (deployment > header > router default), which is
+        # the provider-advised RTO. The stock defaults (allowed_fails=3,
+        # cooldown 5s) re-probed exhausted quotas on nearly every request.
+        out.append("  cooldown_time: 300")
+        out.append("  allowed_fails: 1")
+        if rg:
+            out.append("  routing_groups:")
+            out.extend(rg)
     return out
 
 

@@ -402,11 +402,12 @@ accounts:
 # NOTE: LiteLLM allows a model in at most one group, so keep membership
 # disjoint. A member that is also an alias keeps its own entry.
 #
-# `main` is Bailian's DeepSeek Flash, then Ark, Aiweber, OpenCode and the
-# fastest MiniMax. `pro`/`flash` carry the same chain. No GLM rung sits in
-# any chain: Trae/Ark GLM is too expensive per Credit there, and the Dell
-# gateway GLM was pulled 2026-12-23 for its slow TTFT polluting the
-# owner's framework benchmarks. Dell stays selectable standalone only.
+# `main` is Bailian's DeepSeek Flash, then Ark, Aiweber, OpenCode, the
+# fastest MiniMax, and finally the Dell gateway. `pro`/`flash` carry the
+# same chain. No Trae/Ark GLM rung sits in any chain (too expensive per
+# Credit there); the Dell GLM is the very last fallback because it is the
+# company's own gateway — reached only once every subscription pool above
+# it is exhausted.
 #
 # MiniMax publishes a 5-hour plan window: a 429 means *this* window is spent,
 # not that the plan is gone. It stays in every fallback chain — the next
@@ -423,14 +424,16 @@ groups:
   # quota and Ark's monthly quota both ran out the same day; the Bailian
   # Token Plan key was fresh, so its Flash rung became the common head.
   # The Dell gateway GLM briefly led instead, then was pulled from the
-  # chains entirely the same day: its TTFT is far slower (2.5–12s swings
-  # measured) and was polluting the owner's framework benchmarks. No
-  # GLM rung in any chain: GLM-5.4 led briefly on 2026-12-22, FlashX
-  # followed, and both were pulled for burning quota too fast.
+  # chains entirely the same day (TTFT far slower, 2.5–12s swings
+  # measured, polluting the owner's framework benchmarks), and finally
+  # restored as the very last fallback: the company's own gateway, only
+  # reached once every subscription pool above it is exhausted. No
+  # Trae/Ark GLM rung in any chain: GLM-5.4 led briefly on 2026-12-22,
+  # FlashX followed, and both were pulled for burning quota too fast.
   # Aiweber, OpenCode and MiniMax follow in every chain. `num_retries: 0`
   # keeps a 429 hand-off immediate.
   main:
-    # Bailian first. Dell is out of the chains while Bailian is measured.
+    # Bailian first. Dell gateway is the very last fallback (company's own).
     members:
     - bailian-deepseek-v4.1-flash
     fallback:
@@ -438,9 +441,10 @@ groups:
     - claude-sonnet-5-5
     - opencode-muse-ember-1.1
     - DeepSeek-Flash
+    - dell-glm-5.3-flash
   pro:
     # Frontdesk slot: Bailian DeepSeek Flash is the reception model. Ark,
-    # Aiweber Sonnet, OpenCode's Ember and MiniMax behind it.
+    # Aiweber Sonnet, OpenCode's Ember, MiniMax and finally Dell behind it.
     members:
     - bailian-deepseek-v4.1-flash
     fallback:
@@ -448,6 +452,7 @@ groups:
     - claude-sonnet-5-5
     - opencode-muse-ember-1.1
     - DeepSeek-Flash
+    - dell-glm-5.3-flash
   flash:
     # Same shape as main, so `/model flash` is not a different world.
     members:
@@ -457,6 +462,7 @@ groups:
     - claude-sonnet-5-5
     - opencode-muse-ember-1.1
     - DeepSeek-Flash
+    - dell-glm-5.3-flash
 # Example — cheap-first, escalating to a different vendor when both are out:
 #   groups:
 #     daily:
