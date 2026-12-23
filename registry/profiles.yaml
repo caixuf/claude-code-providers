@@ -204,9 +204,9 @@ profiles:
   # list price, so only the cheap rungs are registered for the tiers —
   # DeepSeek Flash 1214 on every main tier (busy $0.3/$1.2 per M, half
   # off-peak; fastest measured 2026-12-23) and qwen3.8-flash as Haiku
-  # (¥0.8/¥2.7 per M, the cheapest eligible rung). qwen3.7-plus stays
-  # selectable via `ccp bailian <model>` but holds no tier. No GLM rung is
-  # registered at all: too expensive per Credit to reach for by accident.
+  # (¥0.8/¥2.7 per M, the cheapest eligible rung). Nothing else is
+  # registered: no GLM rung (too expensive per Credit to reach for by
+  # accident) and no Plus/Max rung either.
   bailian:
     provider: bailian
     primary_tier: default
@@ -339,7 +339,6 @@ aliases:
   # Bailian Token Plan: bridged aliases for the two tier rungs only.
   bailian-deepseek-v4.1-flash:          {provider: bailian, model: deepseek-v4.1-flash-1214}
   bailian-qwen3.8-flash:                {provider: bailian, model: qwen3.8-flash}
-  bailian-qwen3.7-plus:                 {provider: bailian, model: qwen3.7-plus}
   # omp gateway: same Anthropic endpoint, but the provider/account is resolved
   # by omp. These aliases let the groups use it as a last fallback; the direct
   # `ccp omp opencode` profile remains a sibling of `ccp opencode`.
@@ -402,40 +401,44 @@ accounts:
 # `ccp render` reports an unresolvable member instead of emitting a deployment
 # that 400s at request time.
 groups:
-  # 2026-12-11: one stable domestic-first chain on every machine. Since
-  # 2026-12-16 Ark leads `main` (quota restored, DeepSeek 1214 verified
-  # live); Trae GLM-5.3-FlashX leads `pro`/`flash` and is `main`'s first
-  # fallback. 2026-12-23: GLM-5.4 was reverted out of the chains — it burns
+  # 2026-12-23: Bailian DeepSeek Flash leads every group. Trae's account
+  # quota and Ark's monthly quota both ran out the same day; the Bailian
+  # Token Plan key was fresh, so its Flash rung became the common head and
+  # the previous chains (Ark, then Trae FlashX) moved down to fallback.
+  # GLM-5.4 was reverted out of the chains earlier the same day — it burns
   # Trae quota far faster than FlashX; it stays selectable via trae-glm-5.4.
   # Aiweber, OpenCode and MiniMax follow in every chain. `num_retries: 0`
   # keeps a 429 hand-off immediate.
   main:
-    # Ark first. Trae GLM-5.3-FlashX stays in the chain as first fallback, so the
-    # 16k group clamp it imposes still applies to `main`.
+    # Bailian first. Ark and Trae FlashX stay in the chain behind it, so the
+    # 16k group clamp FlashX imposes still applies to `main`.
     members:
-    - ark-deepseek-v4.1-flash
+    - bailian-deepseek-v4.1-flash
     fallback:
+    - ark-deepseek-v4.1-flash
     - trae-glm-5.3-flashx
     - claude-sonnet-5-5
     - opencode-muse-ember-1.1-free
     - DeepSeek-Flash
   pro:
-    # Frontdesk slot: Trae GLM-5.3-FlashX is the reception model. Ark DeepSeek,
-    # Aiweber Sonnet, OpenCode's free model and MiniMax behind it. GLM's 16k
-    # output sets the group clamp; frontdesk is short-form.
+    # Frontdesk slot: Bailian DeepSeek Flash is the reception model. Ark,
+    # Trae FlashX, Aiweber Sonnet, OpenCode's free model and MiniMax behind
+    # it. FlashX's 16k output sets the group clamp; frontdesk is short-form.
     members:
-    - trae-glm-5.3-flashx
+    - bailian-deepseek-v4.1-flash
     fallback:
     - ark-deepseek-v4.1-flash
+    - trae-glm-5.3-flashx
     - claude-sonnet-5-5
     - opencode-muse-ember-1.1-free
     - DeepSeek-Flash
   flash:
     # Same shape as main, so `/model flash` is not a different world.
     members:
-    - trae-glm-5.3-flashx
+    - bailian-deepseek-v4.1-flash
     fallback:
     - ark-deepseek-v4.1-flash
+    - trae-glm-5.3-flashx
     - claude-sonnet-5-5
     - opencode-muse-ember-1.1-free
     - DeepSeek-Flash

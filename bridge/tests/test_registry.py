@@ -956,50 +956,47 @@ def test_field_rules_name_beam_and_nothing_else():
     assert {n.split("[", 1)[0] for n in stripped} == expected | groups
 
 
-def test_main_leads_with_ark_flash_still_leads_with_trae_glm():
-    """`main`: Ark DeepSeek first, then Trae GLM, Aiweber, OpenCode, MiniMax.
+def test_main_and_flash_lead_with_bailian_deepseek_flash():
+    """`main`/`flash`: Bailian DeepSeek Flash first, then Ark, Trae GLM,
+    Aiweber, OpenCode, MiniMax — identical chains.
 
-    Ark's quota is restored and its published DeepSeek 1214 row verified
-    live (2026-12-16), so it leads `main`; `flash` keeps the Trae-led chain
-    it has had since 2026-12-11. Trae GLM stays in `main`'s chain as first
-    fallback, so the 16k clamp still applies.
+    Trae's account quota and Ark's monthly quota both ran out on
+    2026-12-23, so the fresh Bailian Token Plan Flash became the common
+    head; the previous chains moved down to fallback. Trae FlashX stays
+    in every chain, so the 16k clamp it imposes still applies.
     """
     _doc, profiles = _load()
-    assert profiles["groups"]["main"] == {
-        "members": ["ark-deepseek-v4.1-flash"],
+    expected = {
+        "members": ["bailian-deepseek-v4.1-flash"],
         "fallback": [
+            "ark-deepseek-v4.1-flash",
             "trae-glm-5.3-flashx",
             "claude-sonnet-5-5",
             "opencode-muse-ember-1.1-free",
             "DeepSeek-Flash",
         ],
     }
-    assert profiles["groups"]["flash"] == {
-        "members": ["trae-glm-5.3-flashx"],
-        "fallback": [
-            "ark-deepseek-v4.1-flash",
-            "claude-sonnet-5-5",
-            "opencode-muse-ember-1.1-free",
-            "DeepSeek-Flash",
-        ],
-    }
+    assert profiles["groups"]["main"] == expected
+    assert profiles["groups"]["flash"] == expected
 
 
-def test_pro_group_leads_with_glm_then_ark_aiweber_opencode_minimax():
-    """Frontdesk `pro`: Trae GLM first, then Ark, Aiweber, OpenCode, MiniMax.
+def test_pro_group_leads_with_bailian_then_ark_aiweber_opencode_minimax():
+    """Frontdesk `pro`: Bailian DeepSeek Flash first, then Ark, Trae GLM,
+    Aiweber, OpenCode, MiniMax — the same chain as `main`/`flash`.
 
-    GLM's 16k output deliberately sets the group clamp (frontdesk is
-    short-form). GLM-5.4 led here briefly (2026-12-22) and was reverted the
-    next day for burning Trae quota too fast; FlashX is the reception model
-    again, 5.4 stays selectable standalone. Trae's 570k Doubao stays out of
-    the chain: it would lower the
-    group's advertised window from 1M.
+    FlashX's 16k output (in fallback) deliberately sets the group clamp
+    (frontdesk is short-form). GLM-5.4 led here briefly (2026-12-22) and
+    was reverted the next day for burning Trae quota too fast; it stays
+    selectable standalone and holds no group slot. Trae's 570k Doubao
+    stays out of the chain: it would lower the group's advertised
+    window from 1M.
     """
     _doc, profiles = _load()
     pro = profiles["groups"]["pro"]
-    assert pro["members"] == ["trae-glm-5.3-flashx"]
+    assert pro["members"] == ["bailian-deepseek-v4.1-flash"]
     assert pro["fallback"] == [
         "ark-deepseek-v4.1-flash",
+        "trae-glm-5.3-flashx",
         "claude-sonnet-5-5",
         "opencode-muse-ember-1.1-free",
         "DeepSeek-Flash",

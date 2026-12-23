@@ -293,14 +293,12 @@ PROVIDERS = {
         "only_models": [
             "deepseek-v4.1-flash-1214",
             "qwen3.8-flash",
-            "qwen3.7-plus",
         ],
         "hints": {
             # Facts from the alibaba-token-plan-cn catalogue (2026-12-23);
             # chat eligibility measured the same day (all HTTP 200).
             "deepseek-v4.1-flash-1214": {"ctx": 1000000, "max_output": 384000, "vision": True},
             "qwen3.8-flash": {"ctx": 1000000, "max_output": 131072, "vision": True},
-            "qwen3.7-plus": {"ctx": 1000000, "max_output": 65536, "vision": True},
         },
         "max_output_default": None,
     },

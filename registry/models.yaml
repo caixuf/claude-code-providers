@@ -308,7 +308,7 @@ providers:
     auth_env: BAILIAN_API_KEY
     models:
       # Alibaba Bailian Token Plan (sk-sp key, token-plan.cn-beijing
-      # endpoint only). Chat eligibility measured 2026-12-23: all four rows
+      # endpoint only). Chat eligibility measured 2026-12-23: the rows
       # below answered HTTP 200; facts from the alibaba-token-plan-cn
       # catalogue. Credits are weighted by list price — the Flash rungs are
       # the cheap ones (qwen3.8-flash ¥0.8/¥2.7 per M; DeepSeek Flash
@@ -325,14 +325,6 @@ providers:
       - name: qwen3.8-flash
         ctx: 1000000
         max_output: 131072
-        vision: true
-        system_array: null
-        endpoint_kind: openai
-        aliases: []
-        tiers: []
-      - name: qwen3.7-plus
-        ctx: 1000000
-        max_output: 65536
         vision: true
         system_array: null
         endpoint_kind: openai
