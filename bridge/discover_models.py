@@ -304,6 +304,31 @@ PROVIDERS = {
         },
         "max_output_default": None,
     },
+    # ── Dell Precision (self-hosted New API gateway, Tailscale Funnel) ──
+    # The user's own New API instance. Its /v1/models lists four models
+    # (measured 2026-12-23); only glm-5.3-flash is registered. The gateway's
+    # deepseek-v4-flash hung with no response when sent an image (vision
+    # probe past its 120s timeout), while glm-5.3-flash identified a solid
+    # red test image correctly in 4.1s. kimi-k3.1-pro is far too slow
+    # (12.9s on a 5-token reply) and glm-5.4 is not registered.
+    "dell": {
+        "models_url": "https://dell-precision-7560-1.tail616524.ts.net/v1/models",
+        "api_base": "https://dell-precision-7560-1.tail616524.ts.net/v1",
+        "endpoint_kind": "openai",
+        "litellm_prefix": "openai/",
+        "auth_env": "DELL_API_KEY",
+        "auth_file": "~/.config/litellm/proxy.env",
+        "only_models": [
+            "glm-5.3-flash",
+        ],
+        "hints": {
+            # Catalogue facts for glm-5.3 (alibaba token-plan rows are
+            # 1M/131072); the gateway answers as glm-5-3-flash-260828.
+            # Vision measured on this gateway 2026-12-23 (red image -> "Red").
+            "glm-5.3-flash": {"ctx": 1000000, "max_output": 131072, "vision": True},
+        },
+        "max_output_default": None,
+    },
     "trae": {
         "models_url": None,
         "api_base": "http://127.0.0.1:4100",
@@ -578,6 +603,7 @@ NORMALIZERS = {
     "qpcmqam": norm_generic,
     # Same shape again: Bailian's /models lists bare ids, facts in `hints`.
     "bailian": norm_generic,
+    "dell": norm_generic,
     "trae": norm_trae,
 }
 

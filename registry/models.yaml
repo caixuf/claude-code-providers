@@ -313,3 +313,25 @@ providers:
         endpoint_kind: openai
         aliases: []
         tiers: []
+  - name: dell
+    api_base: https://dell-precision-7560-1.tail616524.ts.net/v1
+    endpoint_kind: openai
+    auth_env: DELL_API_KEY
+    models:
+      # The user's self-hosted New API gateway on a Dell Precision
+      # (Tailscale Funnel hostname). /v1/models measured 2026-12-23 lists
+      # four models; only glm-5.3-flash is registered. The gateway's
+      # deepseek-v4-flash hung with no response when sent an image (vision
+      # probe past 120s), while glm-5.3-flash identified a solid red test
+      # image correctly in 4.1s. kimi-k3.1-pro answered in 12.9s on a
+      # five-token reply. The gateway answers glm-5.3-flash as
+      # glm-5-3-flash-260828. ctx/output are catalogue facts for glm-5.3,
+      # not needle-probed on this gateway.
+      - name: glm-5.3-flash
+        ctx: 1000000
+        max_output: 131072
+        vision: true
+        system_array: null
+        endpoint_kind: openai
+        aliases: []
+        tiers: []

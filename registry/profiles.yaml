@@ -218,6 +218,23 @@ profiles:
       sonnet:  {model: deepseek-v4.1-flash-1214}
       haiku:   {model: qwen3.8-flash}
 
+  # ── Dell Precision self-hosted New API gateway ───────────────────────
+  # The user's own New API instance behind a Tailscale Funnel hostname.
+  # Bridged like qpcmqam/bailian (OpenAI Chat Completions through LiteLLM).
+  # Only glm-5.3-flash is registered (measured 2026-12-23: a solid red test
+  # image answered "Red" in 4.1s; the gateway's deepseek-v4-flash hung past
+  # 120s on the same image). Kimi and glm-5.4 on the same gateway stay
+  # unregistered by the same cost / latency reasoning as everywhere else.
+  dell:
+    provider: dell
+    primary_tier: default
+    tiers:
+      default: {model: glm-5.3-flash}
+      opus:    {model: glm-5.3-flash}
+      fable:   {model: glm-5.3-flash}
+      sonnet:  {model: glm-5.3-flash}
+      haiku:   {model: glm-5.3-flash}
+
   # ── Routing groups as a Claude Code profile ────────────────────────────
   # `groups` is not a vendor: it is the abstraction over the groups declared
   # at the bottom of this file. It points at the local bridge (:4000), so the
@@ -339,6 +356,8 @@ aliases:
   # Bailian Token Plan: bridged aliases for the two tier rungs only.
   bailian-deepseek-v4.1-flash:          {provider: bailian, model: deepseek-v4.1-flash-1214}
   bailian-qwen3.8-flash:                {provider: bailian, model: qwen3.8-flash}
+  # Dell self-hosted gateway: one bridged alias for its only registered rung.
+  dell-glm-5.3-flash:                   {provider: dell, model: glm-5.3-flash}
   # omp gateway: same Anthropic endpoint, but the provider/account is resolved
   # by omp. These aliases let the groups use it as a last fallback; the direct
   # `ccp omp opencode` profile remains a sibling of `ccp opencode`.
