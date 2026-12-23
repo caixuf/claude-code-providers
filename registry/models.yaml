@@ -82,11 +82,13 @@ providers:
         aliases: []
         tiers: []
         hints: {ctx: 1000000, max_output: 384000, vision: true}
-      # Free on OpenCode Go until 2026-12-15. Meta's lightweight execution
-      # model: 1M context, 270K output, tools/reasoning, image/video/PDF input.
-      # The Anthropic route is region-gated, so LiteLLM must keep using the
-      # proxy configured in proxy.env.
-      - name: muse-ember-1.1-free
+      # Meta's Muse Ember 1.1 paid Go rung: 1M context, 270K output,
+      # tools/reasoning, image/video/PDF input. The free variant
+      # muse-ember-1.1-free was deprecated upstream (410 on 2026-12-23,
+      # replacement: muse-ember-1.1); the paid rung answered HTTP 200 the
+      # same day. The Anthropic route is region-gated, so LiteLLM must
+      # keep using the proxy configured in proxy.env.
+      - name: muse-ember-1.1
         ctx: 1048576
         max_output: 270000
         vision: true

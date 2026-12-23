@@ -305,8 +305,9 @@ aliases:
   DeepSeek-Flash:                       {provider: minimax, model: DeepSeek-Flash}
   # OpenCode: bridged, so these resolve through LiteLLM like any bridged alias.
   opencode-deepseek-v4.1-flash:        {provider: opencode, model: deepseek-v4.1-flash}
-  # Free until 2026-12-15; the main group leads with it while the window lasts.
-  opencode-muse-ember-1.1-free:        {provider: opencode, model: muse-ember-1.1-free}
+  # Paid Go rung (the free variant was deprecated upstream 2026-12-23); the
+  # routing groups fall back to it behind Bailian/Ark/Trae/Aiweber.
+  opencode-muse-ember-1.1:        {provider: opencode, model: muse-ember-1.1}
 
   # ── OpenCode Go's other model ─────────────────────────────────────────
   # Beam Free is the free-and-unlimited one, and the only model in the plan
@@ -418,7 +419,7 @@ groups:
     - ark-deepseek-v4.1-flash
     - trae-glm-5.3-flashx
     - claude-sonnet-5-5
-    - opencode-muse-ember-1.1-free
+    - opencode-muse-ember-1.1
     - DeepSeek-Flash
   pro:
     # Frontdesk slot: Bailian DeepSeek Flash is the reception model. Ark,
@@ -430,7 +431,7 @@ groups:
     - ark-deepseek-v4.1-flash
     - trae-glm-5.3-flashx
     - claude-sonnet-5-5
-    - opencode-muse-ember-1.1-free
+    - opencode-muse-ember-1.1
     - DeepSeek-Flash
   flash:
     # Same shape as main, so `/model flash` is not a different world.
@@ -440,7 +441,7 @@ groups:
     - ark-deepseek-v4.1-flash
     - trae-glm-5.3-flashx
     - claude-sonnet-5-5
-    - opencode-muse-ember-1.1-free
+    - opencode-muse-ember-1.1
     - DeepSeek-Flash
 # Example — cheap-first, escalating to a different vendor when both are out:
 #   groups:

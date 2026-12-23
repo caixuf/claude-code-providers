@@ -153,7 +153,7 @@ strips it before LiteLLM. Native profiles never carry it.
 
 ```text
 main    bailian-deepseek → ark-deepseek → trae-glm-5.3-flashx → sonnet-5.5
-        → muse-ember-1.1-free → minimax-m3.1-flash
+        → muse-ember-1.1 → minimax-m3.1-flash
 pro     same as main
 flash   same as main
 ```

@@ -972,7 +972,7 @@ def test_main_and_flash_lead_with_bailian_deepseek_flash():
             "ark-deepseek-v4.1-flash",
             "trae-glm-5.3-flashx",
             "claude-sonnet-5-5",
-            "opencode-muse-ember-1.1-free",
+            "opencode-muse-ember-1.1",
             "DeepSeek-Flash",
         ],
     }
@@ -998,7 +998,7 @@ def test_pro_group_leads_with_bailian_then_ark_aiweber_opencode_minimax():
         "ark-deepseek-v4.1-flash",
         "trae-glm-5.3-flashx",
         "claude-sonnet-5-5",
-        "opencode-muse-ember-1.1-free",
+        "opencode-muse-ember-1.1",
         "DeepSeek-Flash",
     ]
     assert "ark-deepseek-v4.1-flash-economy" not in pro["members"] + pro["fallback"]

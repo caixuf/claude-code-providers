@@ -75,8 +75,8 @@ def test_route_view_applies_the_local_group_overlay(tmp_path, monkeypatch):
     models = tmp_path / "models.yaml"
     profiles.write_text(json.dumps({
         "groups": {
-            "main": {"members": ["opencode-muse-ember-1.1-free"]},
-            "flash": {"members": ["opencode-muse-ember-1.1-free"]},
+            "main": {"members": ["opencode-muse-ember-1.1"]},
+            "flash": {"members": ["opencode-muse-ember-1.1"]},
         }
     }))
     overlay.write_text(json.dumps({
@@ -96,4 +96,4 @@ def test_route_view_applies_the_local_group_overlay(tmp_path, monkeypatch):
     assert loaded["groups"]["main"]["members"] == ["trae-glm-5.3-flashx"]
     assert loaded["groups"]["main"]["fallback"] == ["ark-deepseek-v4.1-flash"]
     # The overlay names one group; the other group stays.
-    assert loaded["groups"]["flash"]["members"] == ["opencode-muse-ember-1.1-free"]
+    assert loaded["groups"]["flash"]["members"] == ["opencode-muse-ember-1.1"]
