@@ -132,7 +132,7 @@ profiles:
   # The default/sonnet tier is DeepSeek-V4.1-Flash, which is TEXT-ONLY: TraeCLI
   # substitutes "[image/png content is not supported by current model]" if an
   # image reaches it, so a pasted screenshot silently degrades. Doubao-Seed-2.1-pro,
-  # Doubao-Seed-Evolving and GLM-5.3-FlashX are kept selectable with
+  # Doubao-Seed-Evolving, GLM-5.3-FlashX and GLM-5.4 are kept selectable with
   # `ccp trae <model>` for vision work, but hold no tier, so a Claude Code slot
   # cannot drift onto them.
   # Names are registry names (Trae `config_name`), which is what the adapter
@@ -292,8 +292,9 @@ aliases:
   # Trae: the model id on the right is the registry name (Trae's `config_name`),
   # which is also what the adapter matches against its live catalogue.
   trae-deepseek-v4.1-flash:             {provider: trae, model: DeepSeek-V4.1-Flash}
-  # The two extras are selectable on their own and can also serve any group.
+  # Extras are selectable on their own and can also serve any group.
   trae-glm-5.3-flashx:                  {provider: trae, model: glm-5.3-flashx}
+  trae-glm-5.4:                         {provider: trae, model: glm-5.4}
   # Ark: use the standard DeepSeek V4.1 Flash (the published -1214 row), not
   # the economy variant. The alias name keeps the shorter spelling — it is
   # what the groups and bot configs already carry.
@@ -331,7 +332,11 @@ aliases:
 # The bare model name always exists and always uses the provider's primary
 # auth_env, so removing every account here restores the single-account
 # behaviour with no other change.
-accounts: {}
+accounts:
+  opencode:
+    a2:
+      auth_env: OPENCODE_API_KEY_A2
+      label: "second subscription"
 # Example — two logins for one provider behind a pool:
 #   accounts:
 #     opencode:
@@ -353,7 +358,7 @@ accounts: {}
 # disjoint. A member that is also an alias keeps its own entry.
 #
 # `main` is OpenCode's DeepSeek Flash, then the fastest MiniMax, then the omp
-# last resort. `pro` leads with the fast 1.05M-context GLM-5.3-FlashX for
+# last resort. `pro` leads with the 1.05M-context GLM-5.4 for
 # front-end/architecture work, with Doubao Pro and the main chain behind it.
 # `flash` leads with Beam Free, then the fastest MiniMax, then the main
 # fallbacks. Trae GLM stays out of main/flash: its 16k output cap would lower
@@ -372,25 +377,25 @@ accounts: {}
 groups:
   # 2026-12-11: one stable domestic-first chain on every machine. Since
   # 2026-12-16 Ark leads `main` (quota restored, DeepSeek 1214 verified
-  # live); Trae GLM still leads `pro`/`flash` and is `main`'s first fallback.
+  # live); Trae GLM-5.4 leads `pro`/`flash` and is `main`'s first fallback.
   # Aiweber, OpenCode and MiniMax follow in every chain. `num_retries: 0`
   # keeps a 429 hand-off immediate.
   main:
-    # Ark first. Trae GLM stays in the chain as first fallback, so the 16k
-    # group clamp it imposes still applies to `main`.
+    # Ark first. Trae GLM-5.4 stays in the chain as first fallback, so the
+    # 16k group clamp it imposes still applies to `main`.
     members:
     - ark-deepseek-v4.1-flash
     fallback:
-    - trae-glm-5.3-flashx
+    - trae-glm-5.4
     - claude-sonnet-5-5
     - opencode-muse-ember-1.1-free
     - DeepSeek-Flash
   pro:
-    # Frontdesk fast slot: Trae GLM-5.3-FlashX is the quick reception model.
-    # Ark DeepSeek, Aiweber Sonnet, OpenCode's free model and MiniMax behind
-    # it. GLM's 16k output sets the group clamp; frontdesk is short-form.
+    # Frontdesk slot: Trae GLM-5.4 is the reception model. Ark DeepSeek,
+    # Aiweber Sonnet, OpenCode's free model and MiniMax behind it. GLM's 16k
+    # output sets the group clamp; frontdesk is short-form.
     members:
-    - trae-glm-5.3-flashx
+    - trae-glm-5.4
     fallback:
     - ark-deepseek-v4.1-flash
     - claude-sonnet-5-5
@@ -399,7 +404,7 @@ groups:
   flash:
     # Same shape as main, so `/model flash` is not a different world.
     members:
-    - trae-glm-5.3-flashx
+    - trae-glm-5.4
     fallback:
     - ark-deepseek-v4.1-flash
     - claude-sonnet-5-5

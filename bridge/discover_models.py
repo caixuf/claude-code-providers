@@ -278,8 +278,8 @@ PROVIDERS = {
         "auth_env": "TRAECLI_PERSONAL_ACCESS_TOKEN",
 
         # DeepSeek-V4.1-Flash stays the default tier; Doubao-Seed-2.1-pro,
-        # Doubao-Seed-Evolving and GLM-5.3-FlashX are the extras we keep
-        # selectable. Every other family the catalogue lists is still
+        # Doubao-Seed-Evolving, GLM-5.3-FlashX and GLM-5.4 are the extras we
+        # keep selectable. Every other family the catalogue lists is still
         # excluded, so a slot cannot drift onto a model this account was not
         # meant to spend on.
         "only_models": [
@@ -287,6 +287,7 @@ PROVIDERS = {
             "Doubao-Seed-2.1-pro",
             "Doubao-Seed-Evolving",
             "glm-5.3-flashx",
+            "glm-5.4",
         ],
         "catalogue_command": ["trae_bridge.py", "--list-models-json"],
         # Everything the Trae catalogue publishes (ctx / max_output / vision)
@@ -302,6 +303,8 @@ PROVIDERS = {
             # 1.05M passed; the catalogue's 184k is prompt_max_tokens, not
             # the window.
             "glm-5.3-flashx": 1050000,
+            # Same shape: 184k catalogue row, 1.05M needle-probed 2026-12-22.
+            "glm-5.4": 1050000,
         },
         "max_output_default": None,
     },

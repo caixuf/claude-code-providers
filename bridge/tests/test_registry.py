@@ -57,9 +57,11 @@ def test_every_discovered_model_has_context():
 
 
 def test_rendered_config_has_no_duplicate_model_names():
-    doc, _ = _load()
+    doc, profiles = _load()
+    # Account pools intentionally emit several deployments per model_name.
+    profiles["accounts"] = {}
     models, providers = render_config.index_models(doc)
-    text = render_config.render_config(models, providers, _load()[1])
+    text = render_config.render_config(models, providers, profiles)
     names = []
     for line in text.splitlines():
         if line.strip().startswith("- model_name:"):
@@ -285,6 +287,7 @@ def test_group_is_one_model_name_with_several_deployments():
     balancing. Deduping it (as the single-name guard would) silently collapses
     the group to one member."""
     doc, profiles = _load()
+    profiles["accounts"] = {}
     profiles["groups"] = {
         "daily": {
             "members": ["opencode-deepseek-v4.1-flash", "qpcmqam-gpt-6.1-sol",
@@ -371,6 +374,7 @@ def test_group_member_may_be_an_alias_a_registry_id_or_provider_slash_model():
     members that resolve to the *same* upstream collapse to one deployment
     (the pool guard drops only exact duplicates, not distinct models)."""
     doc, profiles = _load()
+    profiles["accounts"] = {}
     profiles["groups"] = {
         "g": {
             "members": [
@@ -394,6 +398,7 @@ def test_group_dedupes_only_identical_deployments():
     """A bare id and an alias that resolve to the same provider+model are one
     deployment; the group must not emit the same target twice."""
     doc, profiles = _load()
+    profiles["accounts"] = {}
     profiles["groups"] = {"g": {"members": ["opencode-deepseek-v4.1-flash",
                                             "opencode/deepseek-v4.1-flash"]}}
     deps = _deployments(_render_with(profiles))
@@ -402,6 +407,7 @@ def test_group_dedupes_only_identical_deployments():
 
 def test_unresolvable_group_member_is_reported_not_emitted(capsys):
     doc, profiles = _load()
+    profiles["accounts"] = {}
     profiles["groups"] = {"g": {"members": ["opencode-deepseek-v4.1-flash", "no-such-model-xyz"]}}
     deps = _deployments(_render_with(profiles))
     assert [n for n, _, _ in deps if n == "g"] == ["g"]  # only the resolvable one
@@ -962,14 +968,14 @@ def test_main_leads_with_ark_flash_still_leads_with_trae_glm():
     assert profiles["groups"]["main"] == {
         "members": ["ark-deepseek-v4.1-flash"],
         "fallback": [
-            "trae-glm-5.3-flashx",
+            "trae-glm-5.4",
             "claude-sonnet-5-5",
             "opencode-muse-ember-1.1-free",
             "DeepSeek-Flash",
         ],
     }
     assert profiles["groups"]["flash"] == {
-        "members": ["trae-glm-5.3-flashx"],
+        "members": ["trae-glm-5.4"],
         "fallback": [
             "ark-deepseek-v4.1-flash",
             "claude-sonnet-5-5",
@@ -988,7 +994,7 @@ def test_pro_group_leads_with_glm_then_ark_aiweber_opencode_minimax():
     """
     _doc, profiles = _load()
     pro = profiles["groups"]["pro"]
-    assert pro["members"] == ["trae-glm-5.3-flashx"]
+    assert pro["members"] == ["trae-glm-5.4"]
     assert pro["fallback"] == [
         "ark-deepseek-v4.1-flash",
         "claude-sonnet-5-5",

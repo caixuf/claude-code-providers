@@ -204,6 +204,17 @@ providers:
         endpoint_kind: anthropic
         aliases: []
         tiers: []
+      # Added 2026-12-22 from the live Trae catalogue. The catalogue's 184k is
+      # prompt_max_tokens, not the window: needle-probed the same day, 1.05M
+      # passed (same shape as GLM-5.3-FlashX). 16k output / multimodal.
+      - name: glm-5.4
+        ctx: 1050000
+        max_output: 16000
+        vision: true
+        system_array: null
+        endpoint_kind: anthropic
+        aliases: []
+        tiers: []
   - name: aiweber
     api_base: https://user-api-01.aiweber.com
     endpoint_kind: anthropic
