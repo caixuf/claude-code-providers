@@ -927,33 +927,27 @@ def test_local_overlay_replaces_a_whole_top_level_key():
 
 
 # ── unsupported_fields rules ─────────────────────────────────────────────
-# Beam Free answers `400 [invalid_value] Invalid value for
-# 'messages[N].content'` to a text block carrying `cache_control`, while the
-# same block bare answers 200 — and the other two models on the same gateway
-# accept the marker. Claude Code attaches a breakpoint only once a history is
-# long, so the rule is a fact about the model, not about the request.
+# Beam Free was the only model that refused the `cache_control` marker
+# (400 once Claude Code attached a breakpoint) and the only carrier of the
+# field-strip rule. It was removed from the registry on 2026-12-23 (HTTP
+# 400 upstream: no longer included in OpenCode Go), so the rule set is now
+# legitimately empty — this test keeps it that way on purpose.
 
 
-def test_field_rules_name_beam_and_nothing_else():
-    """The rule set is exactly the registry's `unsupported_fields` models."""
+def test_field_rules_empty_when_no_model_refuses_the_marker():
+    """With no `unsupported_fields` model registered, no strip rules emit."""
     doc, profiles = _load()
     models, providers = render_config.index_models(doc)
     emitted: dict[str, set[str]] = {}
     render_config.render_config(models, providers, profiles, emitted)
     stripped = render_config.render_field_rules(models, profiles, emitted)
 
-    assert stripped.get("beam-free") == ["cache_control"]
-    assert "opencode-deepseek-v4.1-flash" not in stripped
-
-    expected = {
-        render_config.litellm_key_for(profiles, pname, mname)
-        for (pname, mname), meta in models.items()
+    carriers = {
+        pname for (pname, _mname), meta in models.items()
         if meta.get("unsupported_fields")
     }
-    assert expected, "the registry must still record a model that refuses the marker"
-    groups = {name for name, metas in render_config._group_metadata(models, profiles).items()
-              if any(meta.get("unsupported_fields") for meta in metas)}
-    assert {n.split("[", 1)[0] for n in stripped} == expected | groups
+    assert not carriers, f"a model newly refuses the marker: {carriers}"
+    assert stripped == {}
 
 
 def test_main_and_flash_lead_with_bailian_deepseek_flash():

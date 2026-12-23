@@ -187,14 +187,13 @@ PROVIDERS = {
         },
         "endpoint_kind": "anthropic",
         "auth_env": "OPENCODE_API_KEY",
-        # All three are inside the subscription. DeepSeek stays the profile
+        # Both are inside the subscription. DeepSeek stays the profile
         # default; Muse Ember 1.1 is the paid rung (its free variant was
         # deprecated upstream 2026-12-23, HTTP 410) and sits in the group
-        # fallbacks; Beam Free is retained as the old free option (measured
-        # 2026-12-23: HTTP 400, no longer included in Go).
+        # fallbacks. Beam Free was removed the same day (HTTP 400, no
+        # longer included in Go).
         "only_models": [
             "deepseek-v4.1-flash",
-            "beam-free",
             "muse-ember-1.1",
         ],
         "hints": {
@@ -205,28 +204,6 @@ PROVIDERS = {
             # belongs to the Zen catalogue, a different endpoint.
             "deepseek-v4.1-flash": {"ctx": 1000000, "max_output": 384000, "vision": True},
             "muse-ember-1.1": {"ctx": 1048576, "max_output": 270000, "vision": True},
-            # Beam Free: Reflection AI's Beam 1.0, a 501B sparse mixture of
-            # experts with 23B active, open weights, 1M context. Free for a
-            # limited time, and Meta's-free tier aside it is the one model in
-            # the plan whose usage is "Unlimited" rather than a monthly
-            # dollar allowance — the only ceiling is the request rate.
-            # system_array: false — measured 2026-10-29. The same request,
-            # the same model: 400 with the system prompt as a list of text
-            # blocks (which is what Claude Code sends) and 200 with it as a
-            # string. The error names messages[0].content and points nowhere
-            # near the cause.
-            # unsupported_fields: measured 2026-10-29. The same request with
-            # the same model answers 400 "Unrecognized request argument
-            # supplied: messages[4].cache_control" once Claude Code has made
-            # a tool call and starts marking blocks for prompt caching.
-            # The marker is an optimisation, so the bridge drops it.
-            "beam-free": {
-                "ctx": 1048576,
-                "max_output": 131072,
-                "vision": False,
-                "system_array": False,
-                "unsupported_fields": ["cache_control"],
-            },
         },
         "max_output_default": None,
     },

@@ -327,10 +327,6 @@ aliases:
   # routing groups fall back to it behind Bailian/Ark/Trae/Aiweber.
   opencode-muse-ember-1.1:        {provider: opencode, model: muse-ember-1.1}
 
-  # ── OpenCode Go's other model ─────────────────────────────────────────
-  # Beam Free is the free-and-unlimited one, and the only model in the plan
-  # whose usage is "Unlimited" rather than a monthly dollar allowance.
-  beam-free:                            {provider: opencode, model: beam-free}
   # Trae: the model id on the right is the registry name (Trae's `config_name`),
   # which is also what the adapter matches against its live catalogue.
   trae-deepseek-v4.1-flash:             {provider: trae, model: DeepSeek-V4.1-Flash}
@@ -377,11 +373,7 @@ aliases:
 # The bare model name always exists and always uses the provider's primary
 # auth_env, so removing every account here restores the single-account
 # behaviour with no other change.
-accounts:
-  opencode:
-    a2:
-      auth_env: OPENCODE_API_KEY_A2
-      label: "second subscription"
+accounts: {}
 # Example — two logins for one provider behind a pool:
 #   accounts:
 #     opencode:
@@ -468,7 +460,7 @@ groups:
 #     daily:
 #       members: [opencode-deepseek-v4.1-flash, MiniMax-M4]
 #       routing_strategy: usage-based-routing-v2
-#       fallback: beam-free
+#       fallback: opencode-muse-ember-1.1
 
 # ── Models that get individual LiteLLM entries (so `ccp -m <name>` works) ─
 # Keep this list short: each entry becomes a selectable model name, and a raw
