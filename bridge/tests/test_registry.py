@@ -956,23 +956,21 @@ def test_field_rules_name_beam_and_nothing_else():
     assert {n.split("[", 1)[0] for n in stripped} == expected | groups
 
 
-def test_main_and_flash_lead_with_dell_glm_flash():
-    """`main`/`flash`: Dell GLM-5.3-Flash first, then Bailian, Ark, Aiweber,
-    OpenCode, MiniMax — identical chains.
+def test_main_and_flash_lead_with_bailian_deepseek_flash():
+    """`main`/`flash`: Bailian DeepSeek Flash first, then Ark, Aiweber,
+    OpenCode, MiniMax — identical chains, no Dell or GLM rung anywhere.
 
     Trae's account quota and Ark's monthly quota both ran out on
-    2026-12-23; the fresh Bailian Token Plan Flash briefly headed the
-    chains, then the owner's own Dell gateway was preferred over it by
-    explicit call. No Trae/Ark GLM rung sits in any chain (pulled the
-    same day, too expensive per Credit there); the Dell GLM is
-    self-hosted, so the cost reasoning does not apply to it. The
-    smallest output cap left in the chain is Aiweber Sonnet's 128k.
+    2026-12-23, so the fresh Bailian Token Plan Flash became the common
+    head. The Dell gateway led briefly, then was pulled from the chains
+    entirely the same day: its TTFT swings (2.5-12s measured) were
+    polluting the owner's framework benchmarks. The smallest output
+    cap left in the chain is Aiweber Sonnet's 128k.
     """
     _doc, profiles = _load()
     expected = {
-        "members": ["dell-glm-5.3-flash"],
+        "members": ["bailian-deepseek-v4.1-flash"],
         "fallback": [
-            "bailian-deepseek-v4.1-flash",
             "ark-deepseek-v4.1-flash",
             "claude-sonnet-5-5",
             "opencode-muse-ember-1.1",
@@ -983,21 +981,20 @@ def test_main_and_flash_lead_with_dell_glm_flash():
     assert profiles["groups"]["flash"] == expected
 
 
-def test_pro_group_leads_with_dell_then_bailian_ark_aiweber_opencode_minimax():
-    """Frontdesk `pro`: Dell GLM-5.3-Flash first, then Bailian, Ark,
-    Aiweber, OpenCode, MiniMax — the same chain as `main`/`flash`.
+def test_pro_group_leads_with_bailian_then_ark_aiweber_opencode_minimax():
+    """Frontdesk `pro`: Bailian DeepSeek Flash first, then Ark, Aiweber,
+    OpenCode, MiniMax — the same chain as `main`/`flash`.
 
     Trae/Ark GLM led here briefly (2026-12-22/23) and was pulled for
     burning quota too fast; no Trae GLM rung is registered any more.
-    The Dell GLM is the owner's own gateway and leads by explicit
-    preference. Trae's 570k Doubao stays out of the chain: it would
-    lower the group's advertised window from 1M.
+    The Dell gateway GLM also led briefly and was pulled the same day
+    (TTFT too slow, polluted benchmarks). Trae's 570k Doubao stays out
+    of the chain: it would lower the group's advertised window from 1M.
     """
     _doc, profiles = _load()
     pro = profiles["groups"]["pro"]
-    assert pro["members"] == ["dell-glm-5.3-flash"]
+    assert pro["members"] == ["bailian-deepseek-v4.1-flash"]
     assert pro["fallback"] == [
-        "bailian-deepseek-v4.1-flash",
         "ark-deepseek-v4.1-flash",
         "claude-sonnet-5-5",
         "opencode-muse-ember-1.1",
