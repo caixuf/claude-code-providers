@@ -235,6 +235,21 @@ profiles:
       sonnet:  {model: glm-5.3-flash}
       haiku:   {model: glm-5.3-flash}
 
+  # ── OpenDesign China (api.opendesign.cn/v1) ───────────────────────────
+  # A new sk-amr subscription with its own 35-model catalogue; bridged
+  # like bailian/dell (OpenAI Chat Completions through LiteLLM). Only the
+  # two cheap DeepSeek Flash rungs are registered — eco on the tiers
+  # (1.0s measured, 128K output), 1214 selectable but with no tier.
+  opendesign:
+    provider: opendesign
+    primary_tier: default
+    tiers:
+      default: {model: deepseek-v4.1-flash-eco}
+      opus:    {model: deepseek-v4.1-flash-eco}
+      fable:   {model: deepseek-v4.1-flash-eco}
+      sonnet:  {model: deepseek-v4.1-flash-eco}
+      haiku:   {model: deepseek-v4.1-flash-eco}
+
   # ── Routing groups as a Claude Code profile ────────────────────────────
   # `groups` is not a vendor: it is the abstraction over the groups declared
   # at the bottom of this file. It points at the local bridge (:4000), so the
@@ -354,6 +369,9 @@ aliases:
   bailian-qwen3.8-flash:                {provider: bailian, model: qwen3.8-flash}
   # Dell self-hosted gateway: one bridged alias for its only registered rung.
   dell-glm-5.3-flash:                   {provider: dell, model: glm-5.3-flash}
+  # OpenDesign China: two cheap DeepSeek Flash rungs, eco on all tiers.
+  opendesign-deepseek-v4.1-flash-eco:   {provider: opendesign, model: deepseek-v4.1-flash-eco}
+  opendesign-deepseek-v4.1-flash-1214:  {provider: opendesign, model: deepseek-v4.1-flash-1214}
   # omp gateway: same Anthropic endpoint, but the provider/account is resolved
   # by omp. These aliases let the groups use it as a last fallback; the direct
   # `ccp omp opencode` profile remains a sibling of `ccp opencode`.

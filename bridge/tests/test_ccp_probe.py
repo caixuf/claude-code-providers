@@ -75,6 +75,7 @@ def test_get_configured_models_specific_target():
         "opencode",
         "ark",
         "bailian",
+        "opendesign",
     }
 
 

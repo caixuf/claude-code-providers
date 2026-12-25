@@ -325,3 +325,30 @@ providers:
         endpoint_kind: openai
         aliases: []
         tiers: []
+  - name: opendesign
+    api_base: https://api.opendesign.cn/v1
+    endpoint_kind: openai
+    auth_env: OPENDESIGN_API_KEY
+    models:
+      # OpenDesign China (sk-amr subscription). /v1/models published 35
+      # rows on 2026-12-25 (chat/image/video, cost metadata); only the two
+      # cheap DeepSeek Flash rungs are registered — no GLM, no high-cost
+      # families. Chat measured 2026-12-25: eco 1.0s, 1214 1.1s. Facts
+      # below are the site's own context_length / max_completion_tokens /
+      # input_modalities (image and video input).
+      - name: deepseek-v4.1-flash-eco
+        ctx: 1048000
+        max_output: 128000
+        vision: true
+        system_array: null
+        endpoint_kind: openai
+        aliases: []
+        tiers: []
+      - name: deepseek-v4.1-flash-1214
+        ctx: 1048000
+        max_output: 32000
+        vision: true
+        system_array: null
+        endpoint_kind: openai
+        aliases: []
+        tiers: []

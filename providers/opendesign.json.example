@@ -1,0 +1,22 @@
+{
+  "env": {
+    "ANTHROPIC_AUTH_TOKEN": "sk-ccp-litellm-local",
+    "ANTHROPIC_API_KEY": "",
+    "ANTHROPIC_BASE_URL": "http://127.0.0.1:4000",
+    "ANTHROPIC_MODEL": "opendesign-deepseek-v4.1-flash-eco[1m]",
+    "ANTHROPIC_DEFAULT_OPUS_MODEL": "opendesign-deepseek-v4.1-flash-eco[1m]",
+    "ANTHROPIC_DEFAULT_FABLE_MODEL": "opendesign-deepseek-v4.1-flash-eco[1m]",
+    "ANTHROPIC_DEFAULT_SONNET_MODEL": "opendesign-deepseek-v4.1-flash-eco[1m]",
+    "ANTHROPIC_DEFAULT_HAIKU_MODEL": "opendesign-deepseek-v4.1-flash-eco[1m]",
+    "ANTHROPIC_SMALL_FAST_MODEL": "opendesign-deepseek-v4.1-flash-eco[1m]",
+    "CLAUDE_CODE_MAX_CONTEXT_TOKENS": "1048000",
+    "CLAUDE_CODE_AUTO_COMPACT_WINDOW": "1048000"
+  },
+  "permissions": {
+    "defaultMode": "bypassPermissions"
+  },
+  "model": "opendesign-deepseek-v4.1-flash-eco[1m]",
+  "autoUpdatesChannel": "stable",
+  "skipDangerousModePermissionPrompt": true,
+  "theme": "dark"
+}

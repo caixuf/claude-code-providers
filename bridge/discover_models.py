@@ -306,6 +306,31 @@ PROVIDERS = {
         },
         "max_output_default": None,
     },
+    # ── OpenDesign China (api.opendesign.cn/v1) ──────────────────────
+    # A new subscription (sk-amr key) with its own /v1/models catalogue
+    # (35 rows, 2026-12-25): chat, image and video models with cost
+    # metadata. Only the two cheapest DeepSeek Flash rungs are registered
+    # — no GLM, no high-cost families — measured 1.0s/1.1s on a live
+    # chat turn the same day.
+    "opendesign": {
+        "models_url": "https://api.opendesign.cn/v1/models",
+        "api_base": "https://api.opendesign.cn/v1",
+        "endpoint_kind": "openai",
+        "litellm_prefix": "openai/",
+        "auth_env": "OPENDESIGN_API_KEY",
+        "auth_file": "~/.config/litellm/proxy.env",
+        "only_models": [
+            "deepseek-v4.1-flash-eco",
+            "deepseek-v4.1-flash-1214",
+        ],
+        "hints": {
+            # Facts come straight from the site's /models metadata
+            # (context_length / max_completion_tokens / input_modalities).
+            "deepseek-v4.1-flash-eco": {"ctx": 1048000, "max_output": 128000, "vision": True},
+            "deepseek-v4.1-flash-1214": {"ctx": 1048000, "max_output": 32000, "vision": True},
+        },
+        "max_output_default": None,
+    },
     "trae": {
         "models_url": None,
         "api_base": "http://127.0.0.1:4100",
@@ -581,6 +606,8 @@ NORMALIZERS = {
     # Same shape again: Bailian's /models lists bare ids, facts in `hints`.
     "bailian": norm_generic,
     "dell": norm_generic,
+    # Same OpenAI shape: /models publishes ctx, max_output and modalities.
+    "opendesign": norm_generic,
     "trae": norm_trae,
 }
 
