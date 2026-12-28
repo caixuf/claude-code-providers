@@ -569,9 +569,9 @@ def test_group_profile_names_groups_and_advertises_the_chain_window():
     """The `groups` profile is the bridge abstraction Claude Code can stay on.
 
     Its tiers are routing-group names, not model ids. The `[1m]` marker follows
-    the group's whole-chain window: Trae GLM-5.3-Flash (168k) sits in every
-    chain since 2026-12-28, so the minimum is below 1M and no tier carries the
-    marker. The context advertised is that same minimum.
+    the group's whole-chain window: every chain now contains 1M models
+    (Bailian/Dell/Aiweber 1,000,000, Trae MiMo 1,048,576), so every tier
+    carries the `[1m]` marker. The context advertised is that same minimum.
     """
     doc, profiles = _load()
     models, providers = render_config.index_models(doc)
@@ -585,13 +585,13 @@ def test_group_profile_names_groups_and_advertises_the_chain_window():
     )
     env = profile["env"]
     assert env["ANTHROPIC_BASE_URL"] == "http://127.0.0.1:4000"
-    assert env["ANTHROPIC_MODEL"] == "main"
-    assert env["ANTHROPIC_DEFAULT_OPUS_MODEL"] == "pro"
-    assert env["ANTHROPIC_DEFAULT_FABLE_MODEL"] == "main"
-    assert env["ANTHROPIC_DEFAULT_SONNET_MODEL"] == "main"
-    assert env["ANTHROPIC_DEFAULT_HAIKU_MODEL"] == "flash"
-    assert env["ANTHROPIC_SMALL_FAST_MODEL"] == "flash"
-    assert env["CLAUDE_CODE_MAX_CONTEXT_TOKENS"] == "168000"
+    assert env["ANTHROPIC_MODEL"] == "main[1m]"
+    assert env["ANTHROPIC_DEFAULT_OPUS_MODEL"] == "pro[1m]"
+    assert env["ANTHROPIC_DEFAULT_FABLE_MODEL"] == "main[1m]"
+    assert env["ANTHROPIC_DEFAULT_SONNET_MODEL"] == "main[1m]"
+    assert env["ANTHROPIC_DEFAULT_HAIKU_MODEL"] == "flash[1m]"
+    assert env["ANTHROPIC_SMALL_FAST_MODEL"] == "flash[1m]"
+    assert env["CLAUDE_CODE_MAX_CONTEXT_TOKENS"] == "1000000"
 
 
 def test_group_never_emits_a_bogus_openai_deployment():

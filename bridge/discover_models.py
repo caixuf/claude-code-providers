@@ -361,6 +361,9 @@ PROVIDERS = {
             "DeepSeek-V4.1-Flash": 1000000,
             # 570k passed, 580k failed (needle-in-a-haystack, 2026-11-13).
             "Doubao-Seed-2.1-pro": 570000,
+            # Official MiMo-V2.6-Pro window is 1048576; Trae's catalogue
+            # only reports prompt_max_tokens 168000 (2026-12-28).
+            "mimo-v2.6-pro": 1048576,
         },
         "max_output_default": None,
     },

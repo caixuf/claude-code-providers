@@ -274,14 +274,14 @@ def test_group_profile_exposes_the_routing_groups(providers):
     assert [name for name, _ in group.models] == sorted(p_doc["groups"])
 
     assert group.default() == ("main", "main")
-    # Trae GLM-5.3-Flash (168k catalogue window) sits in every chain, so the
-    # chain minimum is below 1M and the groups carry no `[1m]` marker.
+    # Every chain carries 1M models (Trae MiMo registered at its 1,048,576
+    # official window), so the groups carry the `[1m]` marker again.
     name, upstream = group.resolve("pro")
-    assert group.wire_name(name, upstream) == "pro"
+    assert group.wire_name(name, upstream) == "pro[1m]"
     name, upstream = group.resolve("main")
-    assert group.wire_name(name, upstream) == "main"
+    assert group.wire_name(name, upstream) == "main[1m]"
     name, upstream = group.resolve("flash")
-    assert group.wire_name(name, upstream) == "flash"
+    assert group.wire_name(name, upstream) == "flash[1m]"
 
 
 def test_group_context_is_the_smallest_window_in_the_chain(providers):
@@ -292,11 +292,10 @@ def test_group_context_is_the_smallest_window_in_the_chain(providers):
     cannot accept, turning a quota failover into a context error.
     """
     group = providers["groups"]
-    # Trae GLM-5.3-Flash's advertised 168k catalogue window is the weakest
-    # member in every chain since 2026-12-28.
-    assert group.ctx("main") == 168_000
-    assert group.ctx("pro") == 168_000
-    assert group.ctx("flash") == 168_000
+    # 1,000,000 is the weakest 1M window in every chain (Bailian/Dell/Aiweber).
+    assert group.ctx("main") == 1_000_000
+    assert group.ctx("pro") == 1_000_000
+    assert group.ctx("flash") == 1_000_000
 
 # ── verification: the catalogue is a claim, the response is the evidence ──────
 # MiniMax answers a request for `MiniMax-M3.1` with HTTP 200 and a completion

@@ -202,9 +202,13 @@ providers:
         tiers: []
       # Added 2026-12-28 from the live Trae catalogue: multimodal and the
       # fastest vision-capable rung there (ccp_probe quick TTFT 946ms).
-      # Catalogue values: prompt_max 168000, max_tokens 16000.
+      # The Trae catalogue's prompt_max_tokens is 168000 (a per-request
+      # prompt cap, same trap as the 184k rows), but the model's official
+      # window is 1,048,576 (MiMo-V2.6-Pro catalogue); registered at 1M so
+      # the group chain keeps its 1M window. max_output stays the
+      # catalogue's 16000 (not probed for long generation).
       - name: mimo-v2.6-pro
-        ctx: 168000
+        ctx: 1048576
         max_output: 16000
         vision: true
         system_array: null
