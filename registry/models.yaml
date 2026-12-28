@@ -188,6 +188,18 @@ providers:
         endpoint_kind: anthropic
         aliases: []
         tiers: []
+      # Restored 2026-12-28 as the second link in every group (Ark
+      # DeepSeek 1214 leads): the multimodal Trae rung whose 32k output
+      # and catalogue limits are taken from the live 2026-12-28
+      # catalogue row (prompt_max_tokens 168000 / max_tokens 32000).
+      - name: glm-5.3-flash
+        ctx: 168000
+        max_output: 32000
+        vision: true
+        system_array: null
+        endpoint_kind: anthropic
+        aliases: []
+        tiers: []
   - name: aiweber
     api_base: https://user-api-01.aiweber.com
     endpoint_kind: anthropic

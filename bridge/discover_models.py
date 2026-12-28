@@ -338,14 +338,16 @@ PROVIDERS = {
         "auth_env": "TRAECLI_PERSONAL_ACCESS_TOKEN",
 
         # DeepSeek-V4.1-Flash stays the default tier; the two Doubao rungs
-        # are the vision extras we keep selectable. No GLM rung is kept
-        # (2026-12-23: too expensive per credit). Every other family the
-        # catalogue lists is still excluded, so a slot cannot drift onto a
-        # model this account was not meant to spend on.
+        # and glm-5.3-flash (restored 2026-12-28 as the second link in every
+        # group: multimodal, 32k output) are the extras we keep selectable.
+        # Every other family the catalogue lists is still excluded, so a
+        # slot cannot drift onto a model this account was not meant to
+        # spend on.
         "only_models": [
             "DeepSeek-V4.1-Flash",
             "Doubao-Seed-2.1-pro",
             "Doubao-Seed-Evolving",
+            "glm-5.3-flash",
         ],
         "catalogue_command": ["trae_bridge.py", "--list-models-json"],
         # Everything the Trae catalogue publishes (ctx / max_output / vision)

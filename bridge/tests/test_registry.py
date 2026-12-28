@@ -569,8 +569,9 @@ def test_group_profile_names_groups_and_advertises_the_chain_window():
     """The `groups` profile is the bridge abstraction Claude Code can stay on.
 
     Its tiers are routing-group names, not model ids. The `[1m]` marker follows
-    the group's whole-chain window: all three groups now stay at 1M, so every
-    tier carries the marker. The context advertised is that same minimum.
+    the group's whole-chain window: Trae GLM-5.3-Flash (168k) sits in every
+    chain since 2026-12-28, so the minimum is below 1M and no tier carries the
+    marker. The context advertised is that same minimum.
     """
     doc, profiles = _load()
     models, providers = render_config.index_models(doc)
@@ -584,13 +585,13 @@ def test_group_profile_names_groups_and_advertises_the_chain_window():
     )
     env = profile["env"]
     assert env["ANTHROPIC_BASE_URL"] == "http://127.0.0.1:4000"
-    assert env["ANTHROPIC_MODEL"] == "main[1m]"
-    assert env["ANTHROPIC_DEFAULT_OPUS_MODEL"] == "pro[1m]"
-    assert env["ANTHROPIC_DEFAULT_FABLE_MODEL"] == "main[1m]"
-    assert env["ANTHROPIC_DEFAULT_SONNET_MODEL"] == "main[1m]"
-    assert env["ANTHROPIC_DEFAULT_HAIKU_MODEL"] == "flash[1m]"
-    assert env["ANTHROPIC_SMALL_FAST_MODEL"] == "flash[1m]"
-    assert env["CLAUDE_CODE_MAX_CONTEXT_TOKENS"] == "1000000"
+    assert env["ANTHROPIC_MODEL"] == "main"
+    assert env["ANTHROPIC_DEFAULT_OPUS_MODEL"] == "pro"
+    assert env["ANTHROPIC_DEFAULT_FABLE_MODEL"] == "main"
+    assert env["ANTHROPIC_DEFAULT_SONNET_MODEL"] == "main"
+    assert env["ANTHROPIC_DEFAULT_HAIKU_MODEL"] == "flash"
+    assert env["ANTHROPIC_SMALL_FAST_MODEL"] == "flash"
+    assert env["CLAUDE_CODE_MAX_CONTEXT_TOKENS"] == "168000"
 
 
 def test_group_never_emits_a_bogus_openai_deployment():
@@ -657,11 +658,11 @@ def test_omp_renders_but_stays_out_of_the_default_groups():
     assert profiles["aliases"]["omp-deepseek-v4.1-flash"]["provider"] == "omp"
 
     clamp = render_config.render_clamp(models, providers, profiles)
-    # No GLM rung in any chain (2026-12-23: too expensive per Credit); the
-    # smallest output cap left in every chain is Aiweber Sonnet's 128k.
-    assert clamp["main"] == 128000
-    assert clamp["pro"] == 128000
-    assert clamp["flash"] == 128000
+    # Trae GLM-5.3-Flash (second link since 2026-12-28) carries a 32k
+    # output cap, which sets the safe clamp for every group.
+    assert clamp["main"] == 32000
+    assert clamp["pro"] == 32000
+    assert clamp["flash"] == 32000
 
 
 def test_trae_is_native_and_answers_on_the_loopback():
@@ -950,24 +951,22 @@ def test_field_rules_empty_when_no_model_refuses_the_marker():
     assert stripped == {}
 
 
-def test_main_and_flash_lead_with_bailian_deepseek_flash():
-    """`main`/`flash`: Bailian DeepSeek Flash first, then Ark, Aiweber,
-    OpenCode, MiniMax — identical chains, no Dell or GLM rung anywhere.
+def test_main_and_flash_lead_with_ark_then_trae_glm():
+    """`main`/`flash`: Ark DeepSeek 1214 first, then Trae GLM-5.3-Flash
+    (multimodal), Bailian, Aiweber, OpenCode, MiniMax, Dell — identical chains.
 
-    Trae's account quota and Ark's monthly quota both ran out on
-    2026-12-23, so the fresh Bailian Token Plan Flash became the common
-    head. The Dell gateway led briefly, was then pulled entirely for
-    polluting the owner's framework benchmarks (TTFT swings of 2.5-12s
-    measured), and finally restored as the very last fallback: the
-    company's own gateway, reached only once every subscription pool
-    above it is exhausted. The smallest output cap left in the chain
-    is Aiweber Sonnet's 128k.
+    2026-12-28: Trae restored as an important token source and the owner
+    set the priority: Ark DeepSeek 1214 leads, Trae GLM-5.3-Flash is the
+    second link because it is multimodal (its 32k output sets the group
+    clamp). Bailian DeepSeek Flash follows, then Aiweber Sonnet, OpenCode
+    Ember, MiniMax and finally the company's own Dell gateway.
     """
     _doc, profiles = _load()
     expected = {
-        "members": ["bailian-deepseek-v4.1-flash"],
+        "members": ["ark-deepseek-v4.1-flash"],
         "fallback": [
-            "ark-deepseek-v4.1-flash",
+            "trae-glm-5.3-flash",
+            "bailian-deepseek-v4.1-flash",
             "claude-sonnet-5-5",
             "opencode-muse-ember-1.1",
             "DeepSeek-Flash",
@@ -978,21 +977,20 @@ def test_main_and_flash_lead_with_bailian_deepseek_flash():
     assert profiles["groups"]["flash"] == expected
 
 
-def test_pro_group_leads_with_bailian_then_ark_aiweber_opencode_minimax():
-    """Frontdesk `pro`: Bailian DeepSeek Flash first, then Ark, Aiweber,
-    OpenCode, MiniMax — the same chain as `main`/`flash`.
+def test_pro_group_leads_with_ark_then_trae_glm_aiweber_opencode_minimax():
+    """Frontdesk `pro`: Ark DeepSeek 1214 first, then Trae GLM-5.3-Flash
+    (multimodal), Bailian, Aiweber, OpenCode, MiniMax, Dell — same chain
+    as `main`/`flash`.
 
-    Trae/Ark GLM led here briefly (2026-12-22/23) and was pulled for
-    burning quota too fast; no Trae GLM rung is registered any more.
-    The Dell gateway GLM also led briefly and was pulled the same day
-    (TTFT too slow, polluted benchmarks). Trae's 570k Doubao stays out
-    of the chain: it would lower the group's advertised window from 1M.
+    Trae's 570k Doubao stays out of the chain: it would lower the group's
+    advertised window from 1M.
     """
     _doc, profiles = _load()
     pro = profiles["groups"]["pro"]
-    assert pro["members"] == ["bailian-deepseek-v4.1-flash"]
+    assert pro["members"] == ["ark-deepseek-v4.1-flash"]
     assert pro["fallback"] == [
-        "ark-deepseek-v4.1-flash",
+        "trae-glm-5.3-flash",
+        "bailian-deepseek-v4.1-flash",
         "claude-sonnet-5-5",
         "opencode-muse-ember-1.1",
         "DeepSeek-Flash",

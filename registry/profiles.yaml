@@ -345,6 +345,8 @@ aliases:
   # Trae: the model id on the right is the registry name (Trae's `config_name`),
   # which is also what the adapter matches against its live catalogue.
   trae-deepseek-v4.1-flash:             {provider: trae, model: DeepSeek-V4.1-Flash}
+  # Restored as the second link in every group (multimodal, 32k output).
+  trae-glm-5.3-flash:                   {provider: trae, model: glm-5.3-flash}
   # Extras are selectable on their own and can also serve any group.
   # Ark: use the standard DeepSeek V4.1 Flash (the published -1214 row), not
   # the economy variant. The alias name keeps the shorter spelling — it is
@@ -430,35 +432,36 @@ accounts: {}
 # `ccp render` reports an unresolvable member instead of emitting a deployment
 # that 400s at request time.
 groups:
-  # 2026-12-23: Bailian DeepSeek Flash leads every group. Trae's account
-  # quota and Ark's monthly quota both ran out the same day; the Bailian
-  # Token Plan key was fresh, so its Flash rung became the common head.
-  # The Dell gateway GLM briefly led instead, then was pulled from the
-  # chains entirely the same day (TTFT far slower, 2.5–12s swings
-  # measured, polluting the owner's framework benchmarks), and finally
-  # restored as the very last fallback: the company's own gateway, only
-  # reached once every subscription pool above it is exhausted. No
-  # Trae/Ark GLM rung in any chain: GLM-5.4 led briefly on 2026-12-22,
-  # FlashX followed, and both were pulled for burning quota too fast.
-  # Aiweber, OpenCode and MiniMax follow in every chain. `num_retries: 0`
-  # keeps a 429 hand-off immediate.
+  # 2026-12-28: owner restored Trae (important token source) and set the
+  # priority: Ark DeepSeek 1214 leads every group, then Trae GLM-5.3-Flash
+  # (multimodal, 32k output). Bailian DeepSeek Flash, Aiweber Sonnet,
+  # OpenCode Ember, MiniMax and finally the Dell gateway (company's own,
+  # reached only once every subscription pool above it is exhausted)
+  # follow in every chain. The Dell GLM was pulled from the chains on
+  # 2026-12-23 while benchmarks ran (TTFT swings 2.5–12s) and restored as
+  # the last fallback; Ark's monthly quota and Trae's account quota are
+  # back as of 2026-12-28.
   main:
-    # Bailian first. Dell gateway is the very last fallback (company's own).
+    # Ark first. Trae GLM-5.3-Flash stays in the chain as first fallback, so
+    # its 32k output sets the group clamp. Dell gateway is the last fallback.
     members:
-    - bailian-deepseek-v4.1-flash
-    fallback:
     - ark-deepseek-v4.1-flash
+    fallback:
+    - trae-glm-5.3-flash
+    - bailian-deepseek-v4.1-flash
     - claude-sonnet-5-5
     - opencode-muse-ember-1.1
     - DeepSeek-Flash
     - dell-glm-5.3-flash
   pro:
-    # Frontdesk slot: Bailian DeepSeek Flash is the reception model. Ark,
-    # Aiweber Sonnet, OpenCode's Ember, MiniMax and finally Dell behind it.
+    # Frontdesk slot: Ark DeepSeek 1214 is the reception model, then Trae
+    # GLM-5.3-Flash, Bailian, Aiweber Sonnet, OpenCode's Ember, MiniMax and
+    # finally Dell behind it.
     members:
-    - bailian-deepseek-v4.1-flash
-    fallback:
     - ark-deepseek-v4.1-flash
+    fallback:
+    - trae-glm-5.3-flash
+    - bailian-deepseek-v4.1-flash
     - claude-sonnet-5-5
     - opencode-muse-ember-1.1
     - DeepSeek-Flash
@@ -466,9 +469,10 @@ groups:
   flash:
     # Same shape as main, so `/model flash` is not a different world.
     members:
-    - bailian-deepseek-v4.1-flash
-    fallback:
     - ark-deepseek-v4.1-flash
+    fallback:
+    - trae-glm-5.3-flash
+    - bailian-deepseek-v4.1-flash
     - claude-sonnet-5-5
     - opencode-muse-ember-1.1
     - DeepSeek-Flash
