@@ -953,7 +953,7 @@ def test_field_rules_empty_when_no_model_refuses_the_marker():
 
 def test_main_and_flash_lead_with_ark_then_trae_glm():
     """`main`/`flash`: Ark DeepSeek 1214 first, then Trae MiMo-V2.6-Pro
-    (multimodal), Bailian, Aiweber, OpenCode, MiniMax, Dell — identical chains.
+    (multimodal), Dell, Bailian, Aiweber, OpenCode, MiniMax — identical chains.
 
     2026-12-28: Trae restored as an important token source and the owner
     set the priority: Ark DeepSeek 1214 leads, Trae MiMo-V2.6-Pro is the
@@ -966,11 +966,11 @@ def test_main_and_flash_lead_with_ark_then_trae_glm():
         "members": ["ark-deepseek-v4.1-flash"],
         "fallback": [
             "trae-mimo-v2.6-pro",
+            "dell-glm-5.3-flash",
             "bailian-deepseek-v4.1-flash",
             "claude-sonnet-5-5",
             "opencode-muse-ember-1.1",
             "DeepSeek-Flash",
-            "dell-glm-5.3-flash",
         ],
     }
     assert profiles["groups"]["main"] == expected
@@ -979,7 +979,7 @@ def test_main_and_flash_lead_with_ark_then_trae_glm():
 
 def test_pro_group_leads_with_ark_then_trae_glm_aiweber_opencode_minimax():
     """Frontdesk `pro`: Ark DeepSeek 1214 first, then Trae MiMo-V2.6-Pro
-    (multimodal), Bailian, Aiweber, OpenCode, MiniMax, Dell — same chain
+    (multimodal), Dell, Bailian, Aiweber, OpenCode, MiniMax — same chain
     as `main`/`flash`.
 
     Trae's 570k Doubao stays out of the chain: it would lower the group's
@@ -990,11 +990,11 @@ def test_pro_group_leads_with_ark_then_trae_glm_aiweber_opencode_minimax():
     assert pro["members"] == ["ark-deepseek-v4.1-flash"]
     assert pro["fallback"] == [
         "trae-mimo-v2.6-pro",
+        "dell-glm-5.3-flash",
         "bailian-deepseek-v4.1-flash",
         "claude-sonnet-5-5",
         "opencode-muse-ember-1.1",
         "DeepSeek-Flash",
-        "dell-glm-5.3-flash",
     ]
     assert "ark-deepseek-v4.1-flash-economy" not in pro["members"] + pro["fallback"]
     assert "trae-doubao-seed-2.1-pro" not in pro["fallback"]
