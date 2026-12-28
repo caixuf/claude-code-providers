@@ -464,12 +464,14 @@ groups:
   flash:
     # `flash` is the latency-first lane: super-agent's step-intent and card
     # translator call it with reasoning_effort=none / timeout 4s to phrase
-    # progress steps. Lead with Bailian DeepSeek Flash (0.6s on that call);
-    # do NOT put Ember first here — its medium thinking produces empty text
+    # progress steps. Lead with Bailian Qwen3.8-Flash (0.62s on that call,
+    # 159 tok/s ping, multimodal); Bailian DeepSeek Flash is first fallback.
+    # Never put Ember first here — its medium thinking produces empty text
     # at max_tokens=200 and stalls the step display. Ember remains a fallback.
     members:
-    - bailian-deepseek-v4.1-flash
+    - bailian-qwen3.8-flash
     fallback:
+    - bailian-deepseek-v4.1-flash
     - ark-deepseek-v4.1-flash
     - trae-mimo-v2.6-pro
     - dell-glm-5.3-flash
