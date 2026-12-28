@@ -951,6 +951,30 @@ def test_field_rules_empty_when_no_model_refuses_the_marker():
     assert stripped == {}
 
 
+def test_reasoning_effort_renders_extra_body_on_ember_deployments():
+    """A model row's reasoning_effort reaches LiteLLM's extra_body.
+
+    Ember on OpenCode Go uses adaptive thinking; the gateway expects
+    output_config.effort and rejects a bare reasoning_effort. Both the
+    standalone alias deployment and the group deployment for `main` must
+    carry the effort setting.
+    """
+    doc, profiles = _load()
+    models, providers = render_config.index_models(doc)
+    text = render_config.render_config(models, providers, profiles)
+    blocks = text.split("\n\n")
+    ember = [b for b in blocks if "model_name: opencode-muse-ember-1.1" in b]
+    assert ember, "standalone Ember deployment missing"
+    assert "extra_body:" in ember[0]
+    assert "output_config:" in ember[0]
+    assert "effort: medium" in ember[0]
+    for gname in ("main",):
+        grp = [b for b in blocks
+               if f"model_name: {gname}" in b and "anthropic/muse-ember-1.1" in b]
+        assert grp, f"Ember deployment in group {gname} missing"
+        assert "effort: medium" in grp[0]
+
+
 def test_main_and_flash_lead_with_ark_then_trae_glm():
     """`main`/`flash`: OpenCode Muse Ember 1.1 first, then Ark DeepSeek 1214,
     Trae MiMo-V2.6-Pro, Dell, Bailian, Aiweber, MiniMax — identical chains.

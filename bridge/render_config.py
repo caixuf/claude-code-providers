@@ -173,6 +173,19 @@ def render_config(
             lines.append("      extra_headers:")
             for k in eh:
                 lines.append(f"        {k}: {eh[k]}")
+        # Thinking strength: a model row may pin a reasoning effort. Anthropic
+        # (adaptive-thinking) deployments carry it as output_config.effort (the
+        # shape OpenCode Go /messages accepts; a bare reasoning_effort there is
+        # rejected with "requires a native Anthropic Messages target");
+        # OpenAI-compatible deployments get the standard reasoning_effort field.
+        effort = str(meta.get("reasoning_effort") or "").strip()
+        if effort:
+            lines.append("      extra_body:")
+            if meta.get("endpoint_kind") == "anthropic":
+                lines.append("        output_config:")
+                lines.append(f"          effort: {effort}")
+            else:
+                lines.append(f"        reasoning_effort: {effort}")
         # key from env (proxy.env supplies it) — never inline secrets.
         # Copilot authenticates via its own token store, so no api_key.
         auth_env = api_key_env or pmeta.get("auth_env")
