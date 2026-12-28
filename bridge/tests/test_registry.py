@@ -998,7 +998,20 @@ def test_main_and_flash_lead_with_ark_then_trae_glm():
         ],
     }
     assert profiles["groups"]["main"] == expected
-    assert profiles["groups"]["flash"] == expected
+    # flash is the latency-first lane for step-intent/card-translator calls;
+    # leading it with Ember (medium thinking) stalls step display. Bailian
+    # DeepSeek Flash leads there, Ember stays selectable as a fallback.
+    assert profiles["groups"]["flash"] == {
+        "members": ["bailian-deepseek-v4.1-flash"],
+        "fallback": [
+            "ark-deepseek-v4.1-flash",
+            "trae-mimo-v2.6-pro",
+            "dell-glm-5.3-flash",
+            "claude-sonnet-5-5",
+            "opencode-muse-ember-1.1",
+            "DeepSeek-Flash",
+        ],
+    }
 
 
 def test_pro_group_leads_with_ark_then_trae_glm_aiweber_opencode_minimax():

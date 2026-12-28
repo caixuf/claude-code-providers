@@ -462,15 +462,19 @@ groups:
     - claude-sonnet-5-5
     - DeepSeek-Flash
   flash:
-    # Same shape as main, so `/model flash` is not a different world.
+    # `flash` is the latency-first lane: super-agent's step-intent and card
+    # translator call it with reasoning_effort=none / timeout 4s to phrase
+    # progress steps. Lead with Bailian DeepSeek Flash (0.6s on that call);
+    # do NOT put Ember first here — its medium thinking produces empty text
+    # at max_tokens=200 and stalls the step display. Ember remains a fallback.
     members:
-    - opencode-muse-ember-1.1
+    - bailian-deepseek-v4.1-flash
     fallback:
     - ark-deepseek-v4.1-flash
     - trae-mimo-v2.6-pro
     - dell-glm-5.3-flash
-    - bailian-deepseek-v4.1-flash
     - claude-sonnet-5-5
+    - opencode-muse-ember-1.1
     - DeepSeek-Flash
 # Example — cheap-first, escalating to a different vendor when both are out:
 #   groups:
