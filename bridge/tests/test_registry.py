@@ -952,8 +952,8 @@ def test_field_rules_empty_when_no_model_refuses_the_marker():
 
 
 def test_main_and_flash_lead_with_ark_then_trae_glm():
-    """`main`/`flash`: Ark DeepSeek 1214 first, then Trae MiMo-V2.6-Pro
-    (multimodal), Dell, Bailian, Aiweber, OpenCode, MiniMax — identical chains.
+    """`main`/`flash`: OpenCode Muse Ember 1.1 first, then Ark DeepSeek 1214,
+    Trae MiMo-V2.6-Pro, Dell, Bailian, Aiweber, MiniMax — identical chains.
 
     2026-12-28: Trae restored as an important token source and the owner
     set the priority: Ark DeepSeek 1214 leads, Trae MiMo-V2.6-Pro is the
@@ -963,13 +963,13 @@ def test_main_and_flash_lead_with_ark_then_trae_glm():
     """
     _doc, profiles = _load()
     expected = {
-        "members": ["ark-deepseek-v4.1-flash"],
+        "members": ["opencode-muse-ember-1.1"],
         "fallback": [
+            "ark-deepseek-v4.1-flash",
             "trae-mimo-v2.6-pro",
             "dell-glm-5.3-flash",
             "bailian-deepseek-v4.1-flash",
             "claude-sonnet-5-5",
-            "opencode-muse-ember-1.1",
             "DeepSeek-Flash",
         ],
     }
@@ -987,13 +987,13 @@ def test_pro_group_leads_with_ark_then_trae_glm_aiweber_opencode_minimax():
     """
     _doc, profiles = _load()
     pro = profiles["groups"]["pro"]
-    assert pro["members"] == ["ark-deepseek-v4.1-flash"]
+    assert pro["members"] == ["opencode-muse-ember-1.1"]
     assert pro["fallback"] == [
+        "ark-deepseek-v4.1-flash",
         "trae-mimo-v2.6-pro",
         "dell-glm-5.3-flash",
         "bailian-deepseek-v4.1-flash",
         "claude-sonnet-5-5",
-        "opencode-muse-ember-1.1",
         "DeepSeek-Flash",
     ]
     assert "ark-deepseek-v4.1-flash-economy" not in pro["members"] + pro["fallback"]
