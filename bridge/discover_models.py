@@ -348,6 +348,7 @@ PROVIDERS = {
             "Doubao-Seed-2.1-pro",
             "Doubao-Seed-Evolving",
             "glm-5.3-flash",
+            "mimo-v2.6-pro",
         ],
         "catalogue_command": ["trae_bridge.py", "--list-models-json"],
         # Everything the Trae catalogue publishes (ctx / max_output / vision)

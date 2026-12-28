@@ -333,7 +333,7 @@ def test_native_providers_are_probed_not_skipped():
     trae = get_configured_models(target="trae")
     assert {c["wire_name"] for c in trae} == {
         "DeepSeek-V4.1-Flash", "Doubao-Seed-2.1-pro",
-        "Doubao-Seed-Evolving", "glm-5.3-flash"}
+        "Doubao-Seed-Evolving", "glm-5.3-flash", "mimo-v2.6-pro"}
     assert all(c["native"] for c in trae)
 
     aiweber = get_configured_models(target="aiweber")

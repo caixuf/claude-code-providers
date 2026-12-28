@@ -200,6 +200,17 @@ providers:
         endpoint_kind: anthropic
         aliases: []
         tiers: []
+      # Added 2026-12-28 from the live Trae catalogue: multimodal and the
+      # fastest vision-capable rung there (ccp_probe quick TTFT 946ms).
+      # Catalogue values: prompt_max 168000, max_tokens 16000.
+      - name: mimo-v2.6-pro
+        ctx: 168000
+        max_output: 16000
+        vision: true
+        system_array: null
+        endpoint_kind: anthropic
+        aliases: []
+        tiers: []
   - name: aiweber
     api_base: https://user-api-01.aiweber.com
     endpoint_kind: anthropic

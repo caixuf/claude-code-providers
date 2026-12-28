@@ -658,11 +658,11 @@ def test_omp_renders_but_stays_out_of_the_default_groups():
     assert profiles["aliases"]["omp-deepseek-v4.1-flash"]["provider"] == "omp"
 
     clamp = render_config.render_clamp(models, providers, profiles)
-    # Trae GLM-5.3-Flash (second link since 2026-12-28) carries a 32k
+    # Trae MiMo-V2.6-Pro (second link since 2026-12-28) carries a 16k
     # output cap, which sets the safe clamp for every group.
-    assert clamp["main"] == 32000
-    assert clamp["pro"] == 32000
-    assert clamp["flash"] == 32000
+    assert clamp["main"] == 16000
+    assert clamp["pro"] == 16000
+    assert clamp["flash"] == 16000
 
 
 def test_trae_is_native_and_answers_on_the_loopback():
@@ -952,12 +952,12 @@ def test_field_rules_empty_when_no_model_refuses_the_marker():
 
 
 def test_main_and_flash_lead_with_ark_then_trae_glm():
-    """`main`/`flash`: Ark DeepSeek 1214 first, then Trae GLM-5.3-Flash
+    """`main`/`flash`: Ark DeepSeek 1214 first, then Trae MiMo-V2.6-Pro
     (multimodal), Bailian, Aiweber, OpenCode, MiniMax, Dell — identical chains.
 
     2026-12-28: Trae restored as an important token source and the owner
-    set the priority: Ark DeepSeek 1214 leads, Trae GLM-5.3-Flash is the
-    second link because it is multimodal (its 32k output sets the group
+    set the priority: Ark DeepSeek 1214 leads, Trae MiMo-V2.6-Pro is the
+    second link because it is multimodal (its 16k output sets the group
     clamp). Bailian DeepSeek Flash follows, then Aiweber Sonnet, OpenCode
     Ember, MiniMax and finally the company's own Dell gateway.
     """
@@ -965,7 +965,7 @@ def test_main_and_flash_lead_with_ark_then_trae_glm():
     expected = {
         "members": ["ark-deepseek-v4.1-flash"],
         "fallback": [
-            "trae-glm-5.3-flash",
+            "trae-mimo-v2.6-pro",
             "bailian-deepseek-v4.1-flash",
             "claude-sonnet-5-5",
             "opencode-muse-ember-1.1",
@@ -978,7 +978,7 @@ def test_main_and_flash_lead_with_ark_then_trae_glm():
 
 
 def test_pro_group_leads_with_ark_then_trae_glm_aiweber_opencode_minimax():
-    """Frontdesk `pro`: Ark DeepSeek 1214 first, then Trae GLM-5.3-Flash
+    """Frontdesk `pro`: Ark DeepSeek 1214 first, then Trae MiMo-V2.6-Pro
     (multimodal), Bailian, Aiweber, OpenCode, MiniMax, Dell — same chain
     as `main`/`flash`.
 
@@ -989,7 +989,7 @@ def test_pro_group_leads_with_ark_then_trae_glm_aiweber_opencode_minimax():
     pro = profiles["groups"]["pro"]
     assert pro["members"] == ["ark-deepseek-v4.1-flash"]
     assert pro["fallback"] == [
-        "trae-glm-5.3-flash",
+        "trae-mimo-v2.6-pro",
         "bailian-deepseek-v4.1-flash",
         "claude-sonnet-5-5",
         "opencode-muse-ember-1.1",

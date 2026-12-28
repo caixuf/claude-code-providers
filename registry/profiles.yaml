@@ -347,6 +347,7 @@ aliases:
   trae-deepseek-v4.1-flash:             {provider: trae, model: DeepSeek-V4.1-Flash}
   # Restored as the second link in every group (multimodal, 32k output).
   trae-glm-5.3-flash:                   {provider: trae, model: glm-5.3-flash}
+  trae-mimo-v2.6-pro:                   {provider: trae, model: mimo-v2.6-pro}
   # Extras are selectable on their own and can also serve any group.
   # Ark: use the standard DeepSeek V4.1 Flash (the published -1214 row), not
   # the economy variant. The alias name keeps the shorter spelling — it is
@@ -433,8 +434,8 @@ accounts: {}
 # that 400s at request time.
 groups:
   # 2026-12-28: owner restored Trae (important token source) and set the
-  # priority: Ark DeepSeek 1214 leads every group, then Trae GLM-5.3-Flash
-  # (multimodal, 32k output). Bailian DeepSeek Flash, Aiweber Sonnet,
+  # priority: Ark DeepSeek 1214 leads every group, then Trae MiMo-V2.6-Pro
+  # (multimodal, quick TTFT 946ms). Bailian DeepSeek Flash, Aiweber Sonnet,
   # OpenCode Ember, MiniMax and finally the Dell gateway (company's own,
   # reached only once every subscription pool above it is exhausted)
   # follow in every chain. The Dell GLM was pulled from the chains on
@@ -442,12 +443,12 @@ groups:
   # the last fallback; Ark's monthly quota and Trae's account quota are
   # back as of 2026-12-28.
   main:
-    # Ark first. Trae GLM-5.3-Flash stays in the chain as first fallback, so
-    # its 32k output sets the group clamp. Dell gateway is the last fallback.
+    # Ark first. Trae MiMo-V2.6-Pro stays in the chain as first fallback, so
+    # its 16k output sets the group clamp. Dell gateway is the last fallback.
     members:
     - ark-deepseek-v4.1-flash
     fallback:
-    - trae-glm-5.3-flash
+    - trae-mimo-v2.6-pro
     - bailian-deepseek-v4.1-flash
     - claude-sonnet-5-5
     - opencode-muse-ember-1.1
@@ -455,12 +456,12 @@ groups:
     - dell-glm-5.3-flash
   pro:
     # Frontdesk slot: Ark DeepSeek 1214 is the reception model, then Trae
-    # GLM-5.3-Flash, Bailian, Aiweber Sonnet, OpenCode's Ember, MiniMax and
+    # MiMo-V2.6-Pro, Bailian, Aiweber Sonnet, OpenCode's Ember, MiniMax and
     # finally Dell behind it.
     members:
     - ark-deepseek-v4.1-flash
     fallback:
-    - trae-glm-5.3-flash
+    - trae-mimo-v2.6-pro
     - bailian-deepseek-v4.1-flash
     - claude-sonnet-5-5
     - opencode-muse-ember-1.1
@@ -471,7 +472,7 @@ groups:
     members:
     - ark-deepseek-v4.1-flash
     fallback:
-    - trae-glm-5.3-flash
+    - trae-mimo-v2.6-pro
     - bailian-deepseek-v4.1-flash
     - claude-sonnet-5-5
     - opencode-muse-ember-1.1
