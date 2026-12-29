@@ -383,3 +383,41 @@ providers:
         endpoint_kind: openai
         aliases: []
         tiers: []
+  - name: doubao
+    api_base: http://127.0.0.1:8800/v1
+    endpoint_kind: openai
+    auth_env: DOUBAO2API_API_KEY
+    models:
+      # Doubao web reverse proxy (doubao2api loopback :8800). Probe profile
+      # only, not in any routing group. Curated 2026-12-29 to three cheap
+      # rungs; vision measured on a red PNG for all three, function-calling
+      # bridge verified on all three. doubao-2.1-pro was dropped (0.65x,
+      # slowest, ignored the tool bridge). max_output 32768 is conservative:
+      # the gateway enforces max_tokens client-side, not upstream.
+      - name: deepseek-v4-flash
+        ctx: 300000
+        max_output: 32768
+        vision: true
+        system_array: null
+        endpoint_kind: openai
+        aliases: []
+        tiers: []
+        hints: {ctx: 300000, max_output: 32768, vision: true}
+      - name: doubao-2.2-turbo
+        ctx: 256000
+        max_output: 32768
+        vision: true
+        system_array: null
+        endpoint_kind: openai
+        aliases: []
+        tiers: []
+        hints: {ctx: 256000, max_output: 32768, vision: true}
+      - name: kimi-k3.2-flash
+        ctx: 300000
+        max_output: 32768
+        vision: true
+        system_array: null
+        endpoint_kind: openai
+        aliases: []
+        tiers: []
+        hints: {ctx: 300000, max_output: 32768, vision: true}

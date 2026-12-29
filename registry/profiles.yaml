@@ -250,6 +250,22 @@ profiles:
       sonnet:  {model: deepseek-v4.1-flash-eco}
       haiku:   {model: deepseek-v4.1-flash-eco}
 
+  # ── Doubao web reverse proxy (doubao2api loopback :8800) ──────────────
+  # Local FastAPI gateway wrapping the Doubao web protocol; bridged via
+  # LiteLLM like bailian/dell/opendesign. Curated to three cheap rungs:
+  # DeepSeek V4.1 Flash (fastest, 2s first text), Kimi K3.2 Flash, and
+  # Doubao 2.2 Turbo (Doubao's own model). DeepSeek V4.1 Flash is the tier
+  # default. Probe profile only — not in the main/pro/flash routing groups.
+  doubao:
+    provider: doubao
+    primary_tier: default
+    tiers:
+      default: {model: deepseek-v4-flash}
+      opus:    {model: deepseek-v4-flash}
+      fable:   {model: deepseek-v4-flash}
+      sonnet:  {model: deepseek-v4-flash}
+      haiku:   {model: deepseek-v4-flash}
+
   # ── Routing groups as a Claude Code profile ────────────────────────────
   # `groups` is not a vendor: it is the abstraction over the groups declared
   # at the bottom of this file. It points at the local bridge (:4000), so the
@@ -375,6 +391,10 @@ aliases:
   # OpenDesign China: two cheap DeepSeek Flash rungs, eco on all tiers.
   opendesign-deepseek-v4.1-flash-eco:   {provider: opendesign, model: deepseek-v4.1-flash-eco}
   opendesign-deepseek-v4.1-flash-1214:  {provider: opendesign, model: deepseek-v4.1-flash-1214}
+  # Doubao web bridge: curated DeepSeek Flash, Kimi K3.2 Flash and Doubao 2.2 Turbo.
+  doubao-deepseek-v4-flash:             {provider: doubao, model: deepseek-v4-flash}
+  doubao-kimi-k3.2-flash:               {provider: doubao, model: kimi-k3.2-flash}
+  doubao-2.2-turbo:                     {provider: doubao, model: doubao-2.2-turbo}
   # omp gateway: same Anthropic endpoint, but the provider/account is resolved
   # by omp. These aliases let the groups use it as a last fallback; the direct
   # `ccp omp opencode` profile remains a sibling of `ccp opencode`.
