@@ -331,39 +331,6 @@ PROVIDERS = {
         },
         "max_output_default": None,
     },
-    # ── Doubao web reverse proxy (doubao2api on loopback :8800) ──────────
-    # Local FastAPI gateway wrapping doubao.com's web protocol, exposing an
-    # OpenAI-compatible /v1 surface with a prompt-bridge tool layer. This is a
-    # probe profile only — not in any routing group. Curated to three cheap
-    # rungs measured 2026-12-29:
-    #   * deepseek-v4-flash — DeepSeek V4.1 Flash (1214), fastest of the set,
-    #     first text 2s / ~30 tok/s, 300k window.
-    #   * kimi-k3.2-flash — 300k window, tool bridge works, ~6s per reply.
-    #   * doubao-2.2-turbo — Doubao's own 2.2 Turbo (0.05x), ~6s per reply,
-    #     tool bridge works.
-    # doubao-2.1-pro was dropped: 0.65x, slowest, and ignored the tool bridge.
-    # Vision was measured on a red PNG for all three (answered "红色").
-    # Upstream max output is not enforced by the gateway (it truncates the
-    # output stream client-side), so 32768 is a deliberately conservative cap.
-    "doubao": {
-        "models_url": "http://127.0.0.1:8800/v1/models",
-        "api_base": "http://127.0.0.1:8800/v1",
-        "endpoint_kind": "openai",
-        "litellm_prefix": "openai/",
-        "auth_env": "DOUBAO2API_API_KEY",
-        "auth_file": "~/.config/litellm/proxy.env",
-        "only_models": [
-            "deepseek-v4-flash",
-            "kimi-k3.2-flash",
-            "doubao-2.2-turbo",
-        ],
-        "hints": {
-            "deepseek-v4-flash": {"ctx": 300000, "max_output": 32768, "vision": True},
-            "kimi-k3.2-flash": {"ctx": 300000, "max_output": 32768, "vision": True},
-            "doubao-2.2-turbo": {"ctx": 256000, "max_output": 32768, "vision": True},
-        },
-        "max_output_default": None,
-    },
     "trae": {
         "models_url": None,
         "api_base": "http://127.0.0.1:4100",
@@ -649,8 +616,6 @@ NORMALIZERS = {
     "dell": norm_generic,
     # Same OpenAI shape: /models publishes ctx, max_output and modalities.
     "opendesign": norm_generic,
-    # Doubao web bridge (loopback :8800): /v1/models is the curated catalogue.
-    "doubao": norm_generic,
     "trae": norm_trae,
 }
 
