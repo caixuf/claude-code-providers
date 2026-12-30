@@ -622,7 +622,11 @@ async def _probe_single_round(
     }
     if tools:
         payload["tools"] = tools
-    headers = {"Content-Type": "application/json", "anthropic-version": "2023-06-01"}
+    headers = {
+        "Content-Type": "application/json",
+        "anthropic-version": "2023-06-01",
+        "X-CCP-Source": "ccp-ping",
+    }
     # Some gateways route on the conversation id the *client* sends. Claude
     # Code sends `x-claude-code-session-id`, and OpenCode Go accepts exactly
     # that header — a request without it is refused with "cannot be routed

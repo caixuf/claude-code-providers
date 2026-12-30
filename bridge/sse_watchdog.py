@@ -42,7 +42,14 @@ from sse_finalize import (  # noqa: E402
 from bridge_auth import load_master_key, normalize_auth  # noqa: E402
 from model_remap import remap_model, serves  # noqa: E402
 from loopback import ensure_loopback_bypass, loopback_mounts  # noqa: E402
-from usage_ledger import UsageLedger, UsageTally  # noqa: E402
+from usage_ledger import (  # noqa: E402
+    UsageLedger,
+    UsageTally,
+    classify_source,
+    infer_provider,
+    load_provider_map,
+    safe_user_agent,
+)
 from native_responses import litellm_alias_for, resolve_native_responses  # noqa: E402
 
 HOP = {
@@ -65,7 +72,8 @@ def _fwd_headers(
 ) -> tuple[dict[str, str], str]:
     out = {}
     for k, v in request.headers.items():
-        if k.lower() in HOP:
+        lk = k.lower()
+        if lk in HOP or lk in ("x-ccp-source", "x-client-name"):
             continue
         # Drop the 1M-context beta token: [1m] markers add it, but the
         # OpenAI-protocol gateways behind the bridge don't understand it and
@@ -600,6 +608,21 @@ async def proxy(request: Request) -> Response:
     }
     ledger = getattr(request.app.state, "ledger", None)
     sent_model = _sent_model or "unknown"
+    provider_map = getattr(request.app.state, "provider_map", None) or {}
+    upstream_model = (r.headers.get("x-litellm-model-name") or "").strip()
+    model_group = (r.headers.get("x-litellm-model-group") or "").strip()
+    req_endpoint = request.url.path.rstrip("/") or "/"
+    client_ip = request.client.host if request.client else ""
+    req_source = classify_source(request.headers, client_ip=client_ip)
+    req_ua = safe_user_agent(request.headers)
+    _is_inference_path = req_endpoint in (
+        "/v1/messages",
+        "/messages",
+        "/v1/chat/completions",
+        "/chat/completions",
+        "/v1/responses",
+        "/responses",
+    )
 
     def _header_ms(name: str) -> int | None:
         try:
@@ -607,12 +630,26 @@ async def proxy(request: Request) -> Response:
         except (TypeError, ValueError):
             return None
 
+    def _resolve_provider(extra: dict | None = None) -> str:
+        explicit = getattr(request.app.state, "provider", "") or ""
+        if explicit:
+            return explicit
+        return infer_provider(
+            {
+                "model_group": model_group,
+                "requested_model": sent_model,
+                "model": sent_model,
+                "extra": extra or {},
+            },
+            provider_map,
+        )
+
     def _record(tally, ttft_ms, duration_ms, status, streamed, queue_ms=None, total_ms=None):
         if ledger is None:
             return
         try:
             ledger.record(
-                provider=getattr(request.app.state, "provider", "") or "",
+                provider=_resolve_provider(tally.usage.extra),
                 model=tally.model or sent_model,
                 usage=tally.usage,
                 status=status,
@@ -623,6 +660,15 @@ async def proxy(request: Request) -> Response:
                 total_ms=total_ms,
                 upstream_ms=_header_ms("x-litellm-response-duration-ms"),
                 overhead_ms=_header_ms("x-litellm-overhead-duration-ms"),
+                requested_model=sent_model,
+                upstream_model=upstream_model,
+                model_group=model_group,
+                attempted_fallbacks=_header_ms("x-litellm-attempted-fallbacks"),
+                attempted_retries=_header_ms("x-litellm-attempted-retries"),
+                source=req_source,
+                endpoint=req_endpoint,
+                client_ip=client_ip,
+                user_agent=req_ua,
             )
         except Exception:
             pass
@@ -663,6 +709,40 @@ async def proxy(request: Request) -> Response:
                 queue_ms=int((headers_at - request_started) * 1000),
                 total_ms=int((now - request_started) * 1000),
             )
+    elif ledger is not None and _is_inference_path:
+        try:
+            err_text = ""
+            if data:
+                try:
+                    err_obj = json.loads(data)
+                    if isinstance(err_obj, dict):
+                        ev = err_obj.get("error")
+                        err_text = (
+                            ev.get("message", "") if isinstance(ev, dict) else str(ev or "")
+                        )
+                except Exception:
+                    err_text = data.decode("utf-8", errors="replace").strip()
+            ledger.record_error(
+                provider=_resolve_provider(),
+                model=sent_model,
+                status=r.status_code,
+                error=err_text[:240],
+                queue_ms=int((headers_at - request_started) * 1000),
+                total_ms=int((now - request_started) * 1000),
+                upstream_ms=_header_ms("x-litellm-response-duration-ms"),
+                overhead_ms=_header_ms("x-litellm-overhead-duration-ms"),
+                requested_model=sent_model,
+                upstream_model=upstream_model,
+                model_group=model_group,
+                attempted_fallbacks=_header_ms("x-litellm-attempted-fallbacks"),
+                attempted_retries=_header_ms("x-litellm-attempted-retries"),
+                source=req_source,
+                endpoint=req_endpoint,
+                client_ip=client_ip,
+                user_agent=req_ua,
+            )
+        except Exception:
+            pass
     return Response(
         content=data,
         status_code=r.status_code,
@@ -778,6 +858,7 @@ def build_app(
     # The ledger is optional: --no-usage keeps the proxy byte-identical to what
     # it was, for anyone who would rather not write a file per request.
     app.state.ledger = UsageLedger(usage_path) if usage_path else None
+    app.state.provider_map = load_provider_map()
     # The upstream is LiteLLM on this machine. A request to 127.0.0.1 that
     # the HTTP proxy answers for comes back 502 with an empty body, and the
     # bridge then looks broken while both processes are perfectly healthy.

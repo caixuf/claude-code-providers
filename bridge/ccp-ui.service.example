@@ -1,0 +1,14 @@
+[Unit]
+Description=CCP Signal Cockpit local web UI (:4020)
+After=network.target ccp-sse-watchdog.service
+
+[Service]
+Type=simple
+WorkingDirectory=%h/code/claude-code-providers/bridge
+ExecStart=/usr/bin/python3 %h/code/claude-code-providers/bridge/ccp_ui.py --host 127.0.0.1 --port 4020
+Restart=always
+RestartSec=3
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=default.target

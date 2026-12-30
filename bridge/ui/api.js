@@ -1,0 +1,86 @@
+// api.js — Single versioned API client and pure formatting helpers.
+window.CCP = window.CCP || {};
+
+CCP.esc = (s) =>
+  String(s ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+
+CCP.fmtTok = (v) => {
+  const n = Number(v || 0);
+  if (n >= 1e9) return (n / 1e9).toFixed(2) + "B";
+  if (n >= 1e6) return (n / 1e6).toFixed(2) + "M";
+  if (n >= 1e4) return (n / 1e3).toFixed(1) + "k";
+  return n.toLocaleString("en-US");
+};
+
+CCP.fmtMs = (v) => {
+  if (v === null || v === undefined || Number.isNaN(Number(v))) return "—";
+  const n = Number(v);
+  if (n >= 10000) return (n / 1000).toFixed(1) + "s";
+  if (n >= 1000) return (n / 1000).toFixed(2) + "s";
+  return Math.round(n) + "ms";
+};
+
+CCP.fmtCtx = (v) => {
+  if (!v) return "—";
+  if (v >= 990000 && v <= 1100000) return "1M";
+  return v >= 1000000 ? (v / 1000000).toFixed(1) + "M" : Math.round(v / 1000) + "K";
+};
+
+CCP.api = {
+  async get(path, params = {}) {
+    const qs = new URLSearchParams();
+    Object.entries(params).forEach(([k, v]) => {
+      if (v !== undefined && v !== null && v !== "" && v !== false) {
+        qs.set(k, String(v));
+      }
+    });
+    const url = `/api/v1${path}${qs.toString() ? "?" + qs.toString() : ""}`;
+    const r = await fetch(url, { cache: "no-store" });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    return r.json();
+  },
+
+  async post(path, body = {}) {
+    const r = await fetch(`/api/v1${path}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok || data.ok === false) {
+      throw new Error(data.error || `HTTP ${r.status}`);
+    }
+    return data;
+  },
+
+  status: () => CCP.api.get("/status"),
+  providers: () => CCP.api.get("/providers"),
+  detectProvider: (payload) => CCP.api.post("/providers/detect", payload),
+  overview: (days, opts = {}) =>
+    CCP.api.get("/overview", {
+      days,
+      source: opts.source || "",
+      exclude_probes: opts.excludeProbes ? "1" : "",
+    }),
+  requests: (opts = {}) =>
+    CCP.api.get("/requests", {
+      days: opts.days || "7",
+      limit: opts.limit || 150,
+      status: opts.status || "",
+      source: opts.source || "",
+      exclude_probes: opts.excludeProbes ? "1" : "",
+      q: opts.q || "",
+    }),
+  report: (day = "", includeProbes = false) =>
+    CCP.api.get("/report", {
+      day: day || "",
+      include_probes: includeProbes ? "1" : "",
+    }),
+  probe: (target = "") => CCP.api.post("/probe", { target }),
+  switchProvider: (provider, model = "") =>
+    CCP.api.post("/switch", { provider, model }),
+};

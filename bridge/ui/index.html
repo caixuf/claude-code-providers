@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>ccp — Signal Cockpit</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="dock">
+    <div class="brand">
+      <div class="brand-mark">ccp<span>.</span></div>
+      <div class="brand-meta" id="brandMeta">—</div>
+    </div>
+
+    <nav class="nav-dock" id="navDock" aria-label="主导航">
+      <button class="on" data-tab="cockpit">驾驶舱</button>
+      <button data-tab="routes">路由拓扑</button>
+      <button data-tab="ledger">用量账本</button>
+      <button data-tab="report">日报</button>
+      <button data-tab="logs">请求流</button>
+      <button data-tab="providers">服务商</button>
+      <button data-tab="health">体检 <span class="nav-badge" id="healthBadge" style="display:none">0</span></button>
+    </nav>
+
+    <div class="dock-right">
+      <button class="status-cluster" id="statusClusterBtn" type="button" title="查看服务健康与端口">
+        <span class="live-dot" id="liveDot"></span>
+        <span class="mono" id="statusSummary">—</span>
+      </button>
+      <button class="cmd-trigger" id="cmdOpenBtn" type="button" title="打开命令面板">
+        <span class="lbl">搜索…</span>
+        <span class="kbd">⌘K</span>
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <!-- 1. COCKPIT -->
+    <div class="view on" id="view-cockpit">
+      <section class="hero">
+        <div>
+          <div class="eyebrow">
+            <span class="live-dot" id="heroDot"></span>
+            <span class="chip" id="heroEyebrow">LIVE ROUTING</span>
+            <span id="heroEndpoint" class="mono"></span>
+          </div>
+          <h1 class="hero-title" id="heroTitle">—</h1>
+          <p class="hero-prose" id="heroProse">正在连接本机桥接与用量账本…</p>
+        </div>
+        <div class="hero-stats">
+          <div>
+            <div class="focal-label">近 7 天真实用量（含缓存）</div>
+            <div class="focal-num" id="heroTotal">—<small>tokens</small></div>
+          </div>
+          <div class="mini-strip">
+            <div class="mini-stat"><div class="v" id="heroReq">—</div><div class="k">Requests</div></div>
+            <div class="mini-stat"><div class="v" id="heroHit" style="color:var(--ok)">—</div><div class="k">Cache Hit</div></div>
+            <div class="mini-stat"><div class="v" id="heroTtft">—</div><div class="k">TTFT p50</div></div>
+            <div class="mini-stat"><div class="v" id="heroTps" style="color:var(--accent)">—</div><div class="k">Decode TPS</div></div>
+            <div class="mini-stat"><div class="v" id="heroHealth">—</div><div class="k">Errors</div></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="flow-stage">
+        <div class="stage-head">
+          <div class="stage-title">
+            <h2>实时路由拓扑</h2>
+            <span class="stage-sub">首跳故障自动沿实线降级 · 不编造未上报的额度</span>
+          </div>
+          <div class="controls">
+            <div class="seg-pills" id="cockpitGroupTabs"></div>
+            <button class="btn" id="cockpitProbeBtn" type="button">测速此链</button>
+          </div>
+        </div>
+        <div class="flow-canvas">
+          <div class="flow-track" id="cockpitFlow"></div>
+        </div>
+        <div id="cockpitProbeOut" class="probe-strip" style="display:none"></div>
+      </section>
+
+      <section class="split">
+        <div class="section-block">
+          <div class="section-head">
+            <div>
+              <h2>Token 脉冲</h2>
+              <span class="stage-sub" id="pulseNote">真实账本 · 自动补齐 extra 中的 OpenAI 计数</span>
+            </div>
+            <div class="seg-pills" id="pulseDaysTabs">
+              <button data-days="7" class="on">7d</button>
+              <button data-days="30">30d</button>
+              <button data-days="all">all</button>
+            </div>
+          </div>
+          <div class="chart-area">
+            <svg class="chart-svg" id="cockpitChart" viewBox="0 0 720 260" preserveAspectRatio="none"></svg>
+          </div>
+          <div class="chart-legend">
+            <span class="legend-dot"><i style="background:var(--series-fresh)"></i>Fresh 输入</span>
+            <span class="legend-dot"><i style="background:var(--series-cache)"></i>Cache Read</span>
+            <span class="legend-dot"><i style="background:var(--series-out)"></i>Output</span>
+          </div>
+        </div>
+
+        <div class="section-block">
+          <div class="section-head">
+            <h2>快速切换</h2>
+            <button class="btn" id="goAllProvidersBtn" type="button">全部服务商</button>
+          </div>
+          <div class="prov-list" id="quickProvList"></div>
+        </div>
+      </section>
+    </div>
+
+    <!-- 2. ROUTES -->
+    <div class="view" id="view-routes">
+      <div class="stage-head" style="padding:18px 0 8px;border-bottom:1px solid var(--hairline)">
+        <div>
+          <h1 style="font-size:28px;letter-spacing:-0.03em">路由拓扑</h1>
+          <div class="stage-sub" style="margin-top:4px">所有路由组的完整 fallback 路径与实时测速状态</div>
+        </div>
+        <button class="btn btn-accent" id="probeAllBtn" type="button">测速全部主模型</button>
+      </div>
+      <div id="allRoutesWrap"></div>
+      <div id="routesProbeStrip" class="probe-strip" style="display:none"></div>
+    </div>
+
+    <!-- 3. LEDGER -->
+    <div class="view" id="view-ledger">
+      <div class="stage-head" style="padding:18px 0 14px;border-bottom:1px solid var(--hairline)">
+        <div>
+          <h1 style="font-size:28px;letter-spacing:-0.03em">用量账本</h1>
+          <div class="stage-sub" id="ledgerSub" style="margin-top:4px">仅统计经过 Bridge :4000 的请求，原账本文件只读不改</div>
+        </div>
+        <div class="controls">
+          <label class="toggle-chip" data-hide-probes><input type="checkbox" />隐藏探针 (ccp-ping)</label>
+          <div class="seg-pills" id="ledgerDaysTabs">
+            <button data-days="1">今天</button>
+            <button data-days="7" class="on">7d</button>
+            <button data-days="30">30d</button>
+            <button data-days="all">all</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="stat-strip">
+        <div class="stat-cell"><div class="k">Fresh 输入</div><div class="v" id="ldFresh">—</div><div class="s" id="ldCacheRead">Cache Read —</div></div>
+        <div class="stat-cell"><div class="k">真实输出</div><div class="v" id="ldOut">—</div><div class="s" id="ldThink">Reasoning —</div></div>
+        <div class="stat-cell"><div class="k">缓存命中率</div><div class="v" style="color:var(--ok)" id="ldHit">—</div><div class="s" id="ldWrite">Cache Write —</div></div>
+        <div class="stat-cell"><div class="k">总 Token</div><div class="v" id="ldTot">—</div><div class="s" id="ldRecNote">—</div></div>
+      </div>
+
+      <section class="split">
+        <div class="section-block">
+          <div class="section-head">
+            <h2>每日趋势</h2>
+            <div class="chart-legend" style="margin:0">
+              <span class="legend-dot"><i style="background:var(--series-fresh)"></i>Fresh</span>
+              <span class="legend-dot"><i style="background:var(--series-cache)"></i>Cache</span>
+              <span class="legend-dot"><i style="background:var(--series-out)"></i>Output</span>
+            </div>
+          </div>
+          <div class="chart-area">
+            <svg class="chart-svg" id="ledgerChart" viewBox="0 0 720 260" preserveAspectRatio="none"></svg>
+          </div>
+        </div>
+        <div class="section-block">
+          <div class="section-head">
+            <h2>延迟光谱（p50 → p95）</h2>
+          </div>
+          <div class="spectrum" id="latencySpectrum"></div>
+        </div>
+      </section>
+
+      <section style="padding-top:26px;border-top:1px solid var(--hairline)">
+        <div class="section-head">
+          <div class="seg-pills" id="ledgerGroupTabs">
+            <button class="on" data-gkey="by_model">按请求模型</button>
+            <button data-gkey="by_upstream">按真实上游</button>
+            <button data-gkey="by_provider">按 Provider</button>
+            <button data-gkey="by_source">按调用源</button>
+            <button data-gkey="by_endpoint">按协议端点</button>
+          </div>
+          <input class="input" id="ledgerSearch" placeholder="筛选名称…" />
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>名称</th>
+                <th class="r">Req</th>
+                <th class="r">Err</th>
+                <th class="r">FB</th>
+                <th class="r">Fresh</th>
+                <th class="r">Cache</th>
+                <th class="r">Output</th>
+                <th class="r">Think</th>
+                <th class="r">Hit</th>
+                <th class="r">TPS</th>
+                <th class="r">p50 / p95</th>
+                <th class="r" style="min-width:110px">Total</th>
+              </tr>
+            </thead>
+            <tbody id="ledgerBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- 3.5 DAILY QUALITY REPORT -->
+    <div class="view" id="view-report">
+      <div class="stage-head" style="padding:18px 0 14px;border-bottom:1px solid var(--hairline)">
+        <div>
+          <h1 style="font-size:28px;letter-spacing:-0.03em">每日质量报告</h1>
+          <div class="stage-sub" id="reportSub" style="margin-top:4px">对比前 7 日基线，自动标记 TTFT 退化与 TPS 下跌（>30%）</div>
+        </div>
+        <div class="controls">
+          <select class="select" id="reportDaySelect" aria-label="选择日期"></select>
+          <button class="btn" id="reportRefreshBtn" type="button">刷新日报</button>
+          <button class="btn btn-accent" id="reportCopyBtn" type="button">复制 Markdown</button>
+        </div>
+      </div>
+
+      <div class="stat-strip">
+        <div class="stat-cell"><div class="k">健康评级</div><div class="v" id="rpGrade">—</div><div class="s" id="rpBaseline">—</div></div>
+        <div class="stat-cell"><div class="k">成功率</div><div class="v" style="color:var(--ok)" id="rpOkRate">—</div><div class="s" id="rpFbRate">Fallback —</div></div>
+        <div class="stat-cell"><div class="k">Decode TPS p50</div><div class="v" style="color:var(--accent)" id="rpTps">—</div><div class="s" id="rpTpsSub">流式解码中位数</div></div>
+        <div class="stat-cell"><div class="k">请求 / Token</div><div class="v" id="rpReq">—</div><div class="s" id="rpTokSub">—</div></div>
+      </div>
+
+      <section style="padding:24px 0;border-bottom:1px solid var(--hairline)">
+        <h2 style="font-size:18px;font-weight:600;margin-bottom:14px">异常与建议</h2>
+        <div id="rpFindings" class="prov-list"></div>
+      </section>
+
+      <section style="padding-top:26px">
+        <h2 style="font-size:18px;font-weight:600;margin-bottom:14px">模型质量明细（对比 7 日基线）</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>模型</th>
+                <th class="r">Req</th>
+                <th class="r">成功率</th>
+                <th class="r">TTFT p95</th>
+                <th class="r">较基线</th>
+                <th class="r">TPS p50</th>
+                <th class="r">较基线</th>
+                <th class="r">Cache%</th>
+                <th class="r">Total</th>
+              </tr>
+            </thead>
+            <tbody id="rpModelsBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="rpTraeSection" style="padding-top:24px;display:none">
+        <div class="stage-sub" id="rpTraeNote"></div>
+      </section>
+    </div>
+
+    <!-- 4. LOGS -->
+    <div class="view" id="view-logs">
+      <div class="stage-head" style="padding:18px 0 14px;border-bottom:1px solid var(--hairline)">
+        <div>
+          <h1 style="font-size:28px;letter-spacing:-0.03em">请求流</h1>
+          <div class="stage-sub" style="margin-top:4px">点击任意行查看调用源、协议端点、4 时钟拆解与补偿来源</div>
+        </div>
+        <div class="controls">
+          <label class="toggle-chip" data-hide-probes><input type="checkbox" />隐藏探针</label>
+          <input class="input" id="logSource" placeholder="调用源 (如 claude-code)…" style="min-width:170px" />
+          <select class="select" id="logStatus">
+            <option value="">全部状态</option>
+            <option value="ok">仅成功</option>
+            <option value="error">仅报错 (4xx/5xx)</option>
+            <option value="fallback">仅 Fallback</option>
+          </select>
+          <input class="input" id="logSearch" placeholder="搜模型 / 上游 / 错误…" />
+          <button class="btn" id="logReloadBtn" type="button">查询</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <div class="log-row log-head">
+          <div>时间 (UTC)</div>
+          <div>调用源</div>
+          <div>Provider</div>
+          <div>请求模型</div>
+          <div>真实上游</div>
+          <div>状态</div>
+          <div style="text-align:right">Fresh</div>
+          <div style="text-align:right">Output</div>
+          <div style="text-align:right">Total</div>
+        </div>
+        <div id="logsWrap"></div>
+      </div>
+    </div>
+
+    <!-- 5. PROVIDERS -->
+    <div class="view" id="view-providers">
+      <div class="stage-head" style="padding:18px 0 14px;border-bottom:1px solid var(--hairline)">
+        <div>
+          <h1 style="font-size:28px;letter-spacing:-0.03em">服务商与自动识别</h1>
+          <div class="stage-sub" style="margin-top:4px">自动扫描 proxy.env 变量名、内置预设、协议类型与路由组归属 · 密钥值永不上屏</div>
+        </div>
+        <div class="controls">
+          <div class="seg-pills" id="provFilterTabs">
+            <button class="on" data-pf="installed">已启用</button>
+            <button data-pf="groups">路由组中</button>
+            <button data-pf="bridged">桥接</button>
+            <button data-pf="native">原生</button>
+            <button data-pf="detected">待接入</button>
+            <button data-pf="presets">内置预设</button>
+          </div>
+          <input class="input" id="provSearch" placeholder="搜服务商、模型或环境变量…" />
+        </div>
+      </div>
+
+      <div class="stat-strip" id="provStatStrip">
+        <div class="stat-cell"><div class="k">已启用服务商</div><div class="v" id="pvCntInstalled">—</div><div class="s" id="pvCntInGroups">—</div></div>
+        <div class="stat-cell"><div class="k">已配 Key 待接入</div><div class="v" style="color:var(--warn)" id="pvCntDetected">—</div><div class="s">在 proxy.env 自动识别</div></div>
+        <div class="stat-cell"><div class="k">缺密钥</div><div class="v" id="pvCntMissing">—</div><div class="s">已安装但未配置 env</div></div>
+        <div class="stat-cell"><div class="k">内置预设库</div><div class="v" style="color:var(--accent)" id="pvCntPresets">—</div><div class="s" id="pvCntUnmapped">覆盖主流官方与中转</div></div>
+      </div>
+
+      <section id="provDetectBox" class="probe-strip" style="display:none;margin-top:0;border-top:0;border-bottom:1px solid var(--hairline)"></section>
+
+      <section style="padding-top:26px">
+        <div class="prov-cards" id="provCards"></div>
+      </section>
+
+      <section id="provUnmappedSec" style="margin-top:28px;padding-top:18px;border-top:1px solid var(--hairline);display:none">
+        <div class="stage-sub" id="provUnmappedNote"></div>
+      </section>
+    </div>
+
+    <!-- 6. HEALTH & QUOTA -->
+    <div class="view" id="view-health">
+      <div class="stage-head" style="padding:18px 0 14px;border-bottom:1px solid var(--hairline)">
+        <div>
+          <h1 style="font-size:28px;letter-spacing:-0.03em">健康检查与额度</h1>
+          <div class="stage-sub" style="margin-top:4px">端口探活、omp 真实额度窗口与结构化 ccp doctor --json 体检</div>
+        </div>
+        <button class="btn" id="healthRefreshBtn" type="button">重新体检</button>
+      </div>
+
+      <div class="stat-strip" id="healthSvcStrip"></div>
+
+      <section style="padding:22px 0;border-bottom:1px solid var(--hairline)">
+        <h2 style="font-size:18px;font-weight:600;margin-bottom:4px">额度窗口</h2>
+        <div class="stage-sub">仅展示实际提供额度接口的供应商；未上报者诚实标注</div>
+        <div class="quota-grid" id="quotaGrid"></div>
+      </section>
+
+      <section style="padding-top:24px">
+        <div class="section-head">
+          <h2>ccp doctor 输出</h2>
+          <span class="tag-pill ok" id="doctorPill">通过</span>
+        </div>
+        <pre class="pre-box" id="doctorOut">加载中…</pre>
+      </section>
+    </div>
+
+    <footer class="footer-note">
+      <span id="footLeft">ccp · /api/v1 · local loopback only (127.0.0.1) · no secrets exposed</span>
+      <span id="footRight">scope: bridge (:4000) traffic only</span>
+    </footer>
+  </main>
+
+  <div class="tooltip" id="chartTooltip"></div>
+
+  <div class="backdrop" id="drawerBg"></div>
+  <aside class="drawer" id="drawer" aria-label="详情抽屉">
+    <div class="section-head" style="margin-bottom:8px">
+      <h2 id="drawerTitle">详情</h2>
+      <button class="btn" id="drawerClose" type="button">关闭</button>
+    </div>
+    <div id="drawerBody"></div>
+  </aside>
+
+  <div class="backdrop" id="cmdBg"></div>
+  <div class="cmd-modal" id="cmdModal" role="dialog" aria-label="命令面板">
+    <input class="cmd-input" id="cmdInput" placeholder="跳转页面、按调用源统计、切换服务商或触发测速…" />
+    <div class="cmd-list" id="cmdList"></div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="/api.js"></script>
+  <script src="/charts.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

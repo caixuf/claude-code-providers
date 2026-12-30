@@ -177,13 +177,64 @@ def test_endpoint_without_usage_is_not_logged(tmp_path):
     assert read_ledger(ledger_path) == []
 
 
-def test_failed_request_is_not_logged(tmp_path):
+def test_failed_request_records_status_without_tokens(tmp_path):
     app, ledger_path = _app(
-        tmp_path, [b'{"error":"nope"}'], content_type="application/json", status=500
+        tmp_path, [b'{"error":{"message":"nope"}}'], content_type="application/json", status=500
     )
     tc = TestClient(app)
     tc.post("/v1/messages", json={"model": "x"})
-    assert read_ledger(ledger_path) == []
+    recs = read_ledger(ledger_path)
+    assert len(recs) == 1
+    assert recs[0]["status"] == 500
+    assert recs[0]["total"] == 0
+    assert recs[0]["error"] == "nope"
+
+
+def test_streamed_turn_captures_upstream_model_and_fallbacks(tmp_path):
+    payload = (START + TEXT + DELTA + STOP).encode()
+    app, ledger_path = _app(
+        tmp_path,
+        [payload],
+        extra_headers={
+            "x-litellm-model-name": "openai/qwen3.8-flash",
+            "x-litellm-model-group": "flash",
+            "x-litellm-attempted-fallbacks": "1",
+            "x-litellm-attempted-retries": "2",
+        },
+    )
+    tc = TestClient(app)
+    tc.post("/v1/messages", json={"model": "flash", "stream": True})
+    rec = read_ledger(ledger_path)[0]
+    assert rec["requested_model"] == "flash"
+    assert rec["upstream_model"] == "openai/qwen3.8-flash"
+    assert rec["model_group"] == "flash"
+    assert rec["attempted_fallbacks"] == 1
+    assert rec["attempted_retries"] == 2
+    assert rec["provider"] == "group"
+
+
+def test_caller_source_is_recorded_and_not_forwarded(tmp_path):
+    payload = (START + TEXT + DELTA + STOP).encode()
+    app, ledger_path = _app(tmp_path, [payload])
+    seen_headers = []
+    orig_send = app.state.client.send
+
+    async def spy_send(req, stream=False):
+        seen_headers.append({k.lower(): v for k, v in req.headers.items()})
+        return await orig_send(req, stream=stream)
+
+    app.state.client.send = spy_send
+    tc = TestClient(app)
+    tc.post(
+        "/v1/messages",
+        headers={"X-CCP-Source": "ccp-ping", "User-Agent": "python-httpx/0.28"},
+        json={"model": "flash", "stream": True},
+    )
+    rec = read_ledger(ledger_path)[0]
+    assert rec["source"] == "ccp-ping"
+    assert rec["endpoint"] == "/v1/messages"
+    assert rec["user_agent"] == "python-httpx/0.28"
+    assert "x-ccp-source" not in seen_headers[0]
 
 
 def test_usage_can_be_switched_off(tmp_path):

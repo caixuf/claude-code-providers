@@ -13,7 +13,12 @@ from usage_ledger import (
     UsageLedger,
     UsageTally,
     aggregate,
+    classify_source,
+    filter_records,
+    infer_provider,
+    normalize_record,
     read_ledger,
+    stats_summary,
     usage_from_obj,
 )
 
@@ -189,3 +194,105 @@ def test_aggregate_by_day_and_model(tmp_path):
     assert by_provider["trae"].total == 22
     by_day = aggregate(recs, "day")
     assert sum(b.total for b in by_day.values()) == 33
+
+
+def test_usage_from_obj_reconciles_openai_shape_without_double_counting():
+    """Real LiteLLM shape: cache_read populated, Anthropic input/output 0, OpenAI in extra."""
+    u = usage_from_obj(
+        {
+            "usage": {
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "cache_read_input_tokens": 105716,
+                "prompt_tokens": 106541,
+                "completion_tokens": 1345,
+                "prompt_tokens_details": {"cached_tokens": 105716, "text_tokens": 825},
+                "completion_tokens_details": {"reasoning_tokens": 200, "text_tokens": 1145},
+            }
+        }
+    )
+    assert u is not None
+    assert u.input_tokens == 825
+    assert u.cache_read_input_tokens == 105716
+    assert u.output_tokens == 1345
+    assert u.reasoning_tokens == 200
+    assert u.billed_input == 106541
+    assert u.total == 107886
+
+
+def test_normalize_record_recovers_historical_extra_and_provider():
+    raw = {
+        "ts": "2026-12-29T12:22:57+00:00",
+        "provider": "",
+        "model": "main",
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_read_input_tokens": 1000,
+        "cache_creation_input_tokens": 0,
+        "total": 1000,
+        "extra": {
+            "prompt_tokens": 1250,
+            "completion_tokens": 400,
+            "prompt_tokens_details": {"cached_tokens": 1000},
+            "opencode": {"allowance": 0.0012, "tokens": {"reasoning": 150}},
+        },
+        "status": 200,
+        "total_ms": 2000,
+    }
+    rec = normalize_record(raw, {"main": "group"})
+    assert rec["input_tokens"] == 250
+    assert rec["output_tokens"] == 400
+    assert rec["reasoning_tokens"] == 150
+    assert rec["total"] == 1650
+    assert rec["provider"] == "opencode"  # extra.opencode beats group alias
+    assert rec["allowance"] == 0.0012
+    assert rec["recovered_from_extra"] is True
+    assert infer_provider({"model": "main"}, {"main": "group"}) == "group"
+
+
+def test_record_error_and_stats_summary(tmp_path):
+    p = tmp_path / "usage.jsonl"
+    led = UsageLedger(p)
+    led.record(
+        provider="group",
+        model="main",
+        usage=Usage(input_tokens=100, output_tokens=50, cache_read_input_tokens=900),
+        status=200,
+        total_ms=1000,
+        requested_model="main",
+        upstream_model="anthropic/muse-ember-1.1",
+        attempted_fallbacks=1,
+    )
+    led.record_error(
+        provider="ark",
+        model="ark-deepseek-v4.1-flash",
+        status=429,
+        error="quota exceeded",
+        total_ms=300,
+    )
+    recs = read_ledger(p)
+    s = stats_summary(recs)
+    assert s["requests"] == 2
+    assert s["errors"] == 1
+    assert s["fallbacks"] == 1
+    assert s["total"] == 1050
+    assert s["cache_hit_pct"] == 90.0
+    by_up = aggregate(recs, "upstream_model")
+    assert "anthropic/muse-ember-1.1" in by_up
+
+
+def test_classify_source_and_filtering():
+    assert classify_source({"X-CCP-Source": "ccp-ping"}) == "ccp-ping"
+    assert classify_source({"User-Agent": "claude-cli/2.1.0"}) == "claude-code"
+    assert classify_source({"User-Agent": "python-httpx/0.28"}) == "httpx"
+    assert classify_source({"User-Agent": "curl/8.5.0"}) == "curl"
+    assert classify_source({}) == "unknown"
+
+    recs = [
+        {"source": "ccp-ping", "endpoint": "/v1/messages", "input_tokens": 10, "output_tokens": 5},
+        {"source": "claude-code", "endpoint": "/v1/messages", "input_tokens": 100, "output_tokens": 50},
+    ]
+    assert len(filter_records(recs, exclude_probes=True)) == 1
+    assert filter_records(recs, source="claude")[0]["source"] == "claude-code"
+    assert set(aggregate(recs, "source")) == {"ccp-ping", "claude-code"}
+    assert set(aggregate(recs, "endpoint")) == {"/v1/messages"}

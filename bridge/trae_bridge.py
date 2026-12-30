@@ -76,6 +76,16 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from usage_ledger import (  # noqa: E402
+    Usage,
+    UsageLedger,
+    classify_source,
+    safe_user_agent,
+)
+
+DEFAULT_TRAE_LEDGER = Path.home() / ".local" / "state" / "ccp" / "usage_trae.jsonl"
+
 TRAE_HOST = "https://api.enterprise.trae.cn"
 DEFAULT_PORT = 4100
 # The CLI ships this app id; the gateway rejects requests without it.
@@ -1092,10 +1102,11 @@ class Handler(BaseHTTPRequestHandler):
                                        "error": {"type": "api_error", "message": last_err}})
                 return
 
+        _req_t0 = time.monotonic()
         if payload.get("stream"):
-            self._streaming(q, first, payload.get("model") or "", payload.get("tools"))
+            self._streaming(q, first, payload.get("model") or "", payload.get("tools"), started=_req_t0)
         else:
-            self._non_streaming(q, first, payload.get("model") or "", payload.get("tools"))
+            self._non_streaming(q, first, payload.get("model") or "", payload.get("tools"), started=_req_t0)
 
     @staticmethod
     def _drain(q, first):
@@ -1124,7 +1135,66 @@ class Handler(BaseHTTPRequestHandler):
                 except (json.JSONDecodeError, TypeError):
                     continue
 
-    def _streaming(self, q, first, model, tools: list[dict] | None = None) -> None:
+    def _record_usage(
+        self,
+        model: str,
+        usage: dict,
+        *,
+        status: int,
+        streamed: bool,
+        started: float,
+        ttft_ms: int | None = None,
+        error: str = "",
+    ) -> None:
+        ledger = getattr(self, "ledger", None)
+        if ledger is None:
+            return
+        try:
+            total_ms = int((time.monotonic() - started) * 1000)
+            hdrs = getattr(self, "headers", None)
+            client_ip = self.client_address[0] if getattr(self, "client_address", None) else ""
+            src = classify_source(hdrs, client_ip=client_ip)
+            if src == "unknown":
+                src = "trae-bridge"
+            ua = safe_user_agent(hdrs)
+            if status >= 400:
+                ledger.record_error(
+                    provider="trae",
+                    model=model,
+                    status=status,
+                    error=error,
+                    total_ms=total_ms,
+                    source=src,
+                    endpoint="/v1/messages",
+                    client_ip=client_ip,
+                    user_agent=ua,
+                )
+            else:
+                us = Usage(
+                    input_tokens=int(usage.get("input_tokens") or 0),
+                    output_tokens=int(usage.get("output_tokens") or 0),
+                    cache_read_input_tokens=int(usage.get("cache_read_input_tokens") or 0),
+                    cache_creation_input_tokens=int(usage.get("cache_creation_input_tokens") or 0),
+                )
+                ledger.record(
+                    provider="trae",
+                    model=model,
+                    usage=us,
+                    status=status,
+                    streamed=streamed,
+                    ttft_ms=ttft_ms,
+                    total_ms=total_ms,
+                    source=src,
+                    endpoint="/v1/messages",
+                    client_ip=client_ip,
+                    user_agent=ua,
+                )
+        except Exception:
+            pass
+
+    def _streaming(self, q, first, model, tools: list[dict] | None = None, started: float | None = None) -> None:
+        _t0 = started if started is not None else time.monotonic()
+        _ttft_ms: int | None = None
         msg_id = "msg_trae_" + uuid.uuid4().hex[:24]
         self.send_response(200)
         self.send_header("Content-Type", "text/event-stream")
@@ -1187,6 +1257,8 @@ class Handler(BaseHTTPRequestHandler):
                     continue
 
                 if data.get("response"):
+                    if _ttft_ms is None:
+                        _ttft_ms = int((time.monotonic() - _t0) * 1000)
                     open_text()
                     self._sse("content_block_delta", {
                         "type": "content_block_delta", "index": text_index,
@@ -1232,8 +1304,10 @@ class Handler(BaseHTTPRequestHandler):
             pass
         finally:
             self._chunked = False
+            self._record_usage(model, usage, status=200, streamed=True, started=_t0, ttft_ms=_ttft_ms)
 
-    def _non_streaming(self, q, first, model, tools: list[dict] | None = None) -> None:
+    def _non_streaming(self, q, first, model, tools: list[dict] | None = None, started: float | None = None) -> None:
+        _t0 = started if started is not None else time.monotonic()
         text = ""
         tool_slots = _ToolCallSlots(tools=tools)
         usage = {"input_tokens": 0, "output_tokens": 0}
@@ -1276,6 +1350,7 @@ class Handler(BaseHTTPRequestHandler):
             "content": blocks,
             "stop_reason": _stop_reason(finish, bool(tool_slots.slots)),
             "stop_sequence": None, "usage": usage})
+        self._record_usage(model, usage, status=200, streamed=False, started=_t0)
 
 
 def _load_secrets() -> None:
@@ -1319,6 +1394,9 @@ def main() -> None:
                     help="catalogue as JSON on stdout (for ccp discover)")
     ap.add_argument("--verbose", "-v", action="store_true")
     ap.add_argument("--token", help="override TRAECLI_PERSONAL_ACCESS_TOKEN")
+    ap.add_argument("--usage-path", default=str(DEFAULT_TRAE_LEDGER),
+                    help="separate Trae adapter JSONL ledger (avoids double-counting with :4000)")
+    ap.add_argument("--no-usage", action="store_true", help="disable Trae adapter ledger")
     args = ap.parse_args()
 
     _load_secrets()
@@ -1357,6 +1435,7 @@ def main() -> None:
     Handler.pool = pool
     Handler.auth = auth
     Handler.verbose = args.verbose
+    Handler.ledger = None if args.no_usage else UsageLedger(args.usage_path)
     httpd = ThreadingHTTPServer((args.host, args.port), Handler)
     httpd.daemon_threads = True
     print("trae bridge: Anthropic endpoint on http://%s:%d (%d account(s))"

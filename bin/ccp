@@ -841,6 +841,11 @@ deploy_bridge_config() {
       return 0
     fi
     cp "$dst" "$dst.bak.$(date +%Y%m%d-%H%M%S)"
+    # Keep at most one backup in the hot config dir (matching setup_bridge.sh
+    # and PRINCIPLES.md §2).
+    ls -1t "$dst".bak.* 2>/dev/null | tail -n +2 | while read -r stale; do
+      rm -f -- "$stale"
+    done
   fi
 
   mkdir -p "$(dirname "$dst")"
@@ -1787,6 +1792,60 @@ main() {
       fi
       py_bin=$(ccp_python)
       "$py_bin" "$repo_dir/bridge/ccp_usage.py" "${@:2}"
+      ;;
+    report|--report)
+      local repo_dir py_bin
+      repo_dir=$(ccp_repo_dir)
+      if [ -z "$repo_dir" ] || [ ! -f "$repo_dir/bridge/ccp_report.py" ]; then
+        echo -e "\033[31mError: repo checkout not found (need bridge/ccp_report.py).\033[0m" >&2
+        return 1
+      fi
+      py_bin=$(ccp_python)
+      "$py_bin" "$repo_dir/bridge/ccp_report.py" "${@:2}"
+      ;;
+    ui|--ui)
+      local repo_dir py_bin
+      repo_dir=$(ccp_repo_dir)
+      if [ -z "$repo_dir" ] || [ ! -f "$repo_dir/bridge/ccp_ui.py" ]; then
+        echo -e "\033[31mError: repo checkout not found (need bridge/ccp_ui.py).\033[0m" >&2
+        return 1
+      fi
+      case "${2:-}" in
+        install)
+          local unit_dir="$HOME/.config/systemd/user"
+          py_bin=$(ccp_python)
+          mkdir -p "$unit_dir"
+          cat > "$unit_dir/ccp-ui.service" <<EOF
+[Unit]
+Description=CCP Signal Cockpit local web UI (:4020)
+After=network.target ccp-sse-watchdog.service
+
+[Service]
+Type=simple
+WorkingDirectory=$repo_dir/bridge
+ExecStart=$py_bin $repo_dir/bridge/ccp_ui.py --host 127.0.0.1 --port 4020
+Restart=always
+RestartSec=3
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=default.target
+EOF
+          systemctl --user daemon-reload && systemctl --user enable --now ccp-ui.service
+          echo -e "\033[32m✔ Installed & started ccp-ui.service -> http://127.0.0.1:4020/\033[0m"
+          return 0
+          ;;
+        start|stop|restart)
+          systemctl --user "$2" ccp-ui.service
+          return $?
+          ;;
+        status)
+          systemctl --user status ccp-ui.service --no-pager
+          return $?
+          ;;
+      esac
+      py_bin=$(ccp_python)
+      "$py_bin" "$repo_dir/bridge/ccp_ui.py" "${@:2}"
       ;;
     speech|tts|asr|stt|music|image|video)
       local repo_dir py_bin
