@@ -52,7 +52,8 @@ _STATIC_FILES: dict[str, tuple[str, str]] = {
     "/app.js": ("app.js", "text/javascript; charset=utf-8"),
 }
 
-_PROBE_LOCK = threading.Lock()
+_PROBE_STATE_LOCK = threading.Lock()
+_PROBE_ACTIVE: set[str] = set()
 
 
 def _is_allowed_origin(origin: str, host_header: str = "") -> bool:
@@ -232,14 +233,18 @@ def make_handler(ledger_path: Path):
 
             if api == "/api/probe":
                 target = str(body.get("target") or "").strip()
-                if not _PROBE_LOCK.acquire(blocking=False):
-                    self._send_json(409, {"error": "测速任务正在进行中，请稍候"})
-                    return
+                lock_key = target.lower() or "__all__"
+                with _PROBE_STATE_LOCK:
+                    if lock_key in _PROBE_ACTIVE:
+                        self._send_json(409, {"error": f"{target or '全部主模型'} 正在测速中，请稍候"})
+                        return
+                    _PROBE_ACTIVE.add(lock_key)
                 try:
                     cmd = [sys.executable, str(BRIDGE_DIR / "ccp_probe.py"), "-q", "--json"]
                     if target:
                         cmd.append(target)
-                    rc, out, err = run_cmd(cmd, timeout=90.0)
+                    timeout_s = 90.0 if not target else 45.0
+                    rc, out, err = run_cmd(cmd, timeout=timeout_s)
                     if out.strip():
                         try:
                             raw = json.loads(out)
@@ -255,12 +260,26 @@ def make_handler(ledger_path: Path):
                                 return
                         except Exception:
                             pass
+                    detail = (err or out).strip()[:400]
+                    if "No models found matching target" in detail:
+                        self._send_json(
+                            400,
+                            {"ok": False, "error": f"未找到可测速目标「{target}」（动态网关或未注册模型）"},
+                        )
+                        return
+                    if rc == 124:
+                        self._send_json(
+                            504,
+                            {"ok": False, "error": f"测速「{target or '全部主模型'}」超时（>{int(timeout_s)}s），上游响应过慢"},
+                        )
+                        return
                     self._send_json(
                         502 if rc != 0 else 200,
-                        {"ok": rc == 0, "error": (err or out).strip()[:400]},
+                        {"ok": rc == 0, "error": detail},
                     )
                 finally:
-                    _PROBE_LOCK.release()
+                    with _PROBE_STATE_LOCK:
+                        _PROBE_ACTIVE.discard(lock_key)
                 return
 
             if api == "/api/benchmarks/refresh":

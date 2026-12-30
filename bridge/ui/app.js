@@ -874,7 +874,7 @@
 
       <div class="pv-drawer-actions">
         ${canDetect ? `<button class="btn btn-accent" type="button" id="drDetectBtn">在线拉取 /models</button>` : ""}
-        ${p.installed ? `<button class="btn" type="button" id="drProbeProvBtn">测速此服务商</button>` : ""}
+        ${p.installed && !p.dynamic ? `<button class="btn" type="button" id="drProbeProvBtn">测速此服务商</button>` : ""}
         ${p.installed && !p.active ? `<button class="btn" type="button" id="drSwitchProvBtn">切换默认模型</button>` : ""}
       </div>
 
