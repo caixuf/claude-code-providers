@@ -440,24 +440,26 @@ groups:
   main:
     # Ember first (owner test). Ark moved to the end while its monthly
     # quota answers 429 (2026-12-30), so healthy fallbacks answer without
-    # a dead hop. Trae MiMo's 16k output still sets the group clamp.
+    # a dead hop. Trae DeepSeek-V4.1-Flash leads the fallback; MiMo was
+    # dropped from groups on 2026-12-30 after a 30s timeout probe. Its 32k
+    # output sets the group clamp.
     members:
     - opencode-muse-ember-1.1
     fallback:
-    - trae-mimo-v2.6-pro
+    - trae-deepseek-v4.1-flash
     - dell-glm-5.3-flash
     - bailian-deepseek-v4.1-flash
     - claude-sonnet-5-5
     - DeepSeek-Flash
     - ark-deepseek-v4.1-flash
   pro:
-    # Frontdesk slot: Ember is the reception model now; Trae MiMo-V2.6-Pro,
+    # Frontdesk slot: Ember is the reception model now; Trae DeepSeek-V4.1-Flash,
     # Dell, Bailian, Aiweber Sonnet and MiniMax follow. Ark is last while
     # its monthly quota answers 429 (2026-12-30).
     members:
     - opencode-muse-ember-1.1
     fallback:
-    - trae-mimo-v2.6-pro
+    - trae-deepseek-v4.1-flash
     - dell-glm-5.3-flash
     - bailian-deepseek-v4.1-flash
     - claude-sonnet-5-5
@@ -475,7 +477,7 @@ groups:
     - bailian-qwen3.8-flash
     fallback:
     - bailian-deepseek-v4.1-flash
-    - trae-mimo-v2.6-pro
+    - trae-deepseek-v4.1-flash
     - dell-glm-5.3-flash
     - claude-sonnet-5-5
     - opencode-muse-ember-1.1

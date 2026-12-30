@@ -152,10 +152,10 @@ strips it before LiteLLM. Native profiles never carry it.
 `ccp groups` points at the local bridge and exposes three routing groups:
 
 ```text
-main    muse-ember-1.1 → ark-deepseek → trae-mimo-v2.6-pro → dell-glm-5.3-flash
+main    muse-ember-1.1 → ark-deepseek → trae-deepseek-v4.1-flash → dell-glm-5.3-flash
         → bailian-deepseek → sonnet-5.5 → minimax-m3.1-flash
 pro     same as main
-flash   bailian-qwen3.8-flash → bailian-deepseek → ark-deepseek → trae-mimo-v2.6-pro
+flash   bailian-qwen3.8-flash → bailian-deepseek → ark-deepseek → trae-deepseek-v4.1-flash
         → dell-glm-5.3-flash → sonnet-5.5 → muse-ember-1.1 → minimax-m3.1-flash
 ```
 

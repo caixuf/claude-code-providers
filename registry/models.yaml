@@ -206,6 +206,8 @@ providers:
         tiers: []
       # Added 2026-12-28 from the live Trae catalogue: multimodal and the
       # fastest vision-capable rung there (ccp_probe quick TTFT 946ms).
+      # 2026-12-30 re-probe: 30s timeout; removed from routing groups and
+      # left selectable only.
       # The Trae catalogue's prompt_max_tokens is 168000 (a per-request
       # prompt cap, same trap as the 184k rows), but the model's official
       # window is 1,048,576 (MiMo-V2.6-Pro catalogue); registered at 1M so

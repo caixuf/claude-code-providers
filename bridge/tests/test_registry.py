@@ -658,11 +658,11 @@ def test_omp_renders_but_stays_out_of_the_default_groups():
     assert profiles["aliases"]["omp-deepseek-v4.1-flash"]["provider"] == "omp"
 
     clamp = render_config.render_clamp(models, providers, profiles)
-    # Trae MiMo-V2.6-Pro (second link since 2026-12-28) carries a 16k
-    # output cap, which sets the safe clamp for every group.
-    assert clamp["main"] == 16000
-    assert clamp["pro"] == 16000
-    assert clamp["flash"] == 16000
+    # Trae DeepSeek-V4.1-Flash (the group fallback after MiMo was dropped
+    # for timing out) carries a 32k output cap, which sets the safe clamp.
+    assert clamp["main"] == 32000
+    assert clamp["pro"] == 32000
+    assert clamp["flash"] == 32000
 
 
 def test_trae_is_native_and_answers_on_the_loopback():
@@ -989,7 +989,7 @@ def test_main_and_flash_lead_with_ark_then_trae_glm():
     expected = {
         "members": ["opencode-muse-ember-1.1"],
         "fallback": [
-            "trae-mimo-v2.6-pro",
+            "trae-deepseek-v4.1-flash",
             "dell-glm-5.3-flash",
             "bailian-deepseek-v4.1-flash",
             "claude-sonnet-5-5",
@@ -1005,7 +1005,7 @@ def test_main_and_flash_lead_with_ark_then_trae_glm():
         "members": ["bailian-qwen3.8-flash"],
         "fallback": [
             "bailian-deepseek-v4.1-flash",
-            "trae-mimo-v2.6-pro",
+            "trae-deepseek-v4.1-flash",
             "dell-glm-5.3-flash",
             "claude-sonnet-5-5",
             "opencode-muse-ember-1.1",
@@ -1027,7 +1027,7 @@ def test_pro_group_leads_with_ark_then_trae_glm_aiweber_opencode_minimax():
     pro = profiles["groups"]["pro"]
     assert pro["members"] == ["opencode-muse-ember-1.1"]
     assert pro["fallback"] == [
-        "trae-mimo-v2.6-pro",
+        "trae-deepseek-v4.1-flash",
         "dell-glm-5.3-flash",
         "bailian-deepseek-v4.1-flash",
         "claude-sonnet-5-5",
