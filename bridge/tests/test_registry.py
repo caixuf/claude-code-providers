@@ -784,14 +784,13 @@ def _media_rules():
     return models, profiles, render_config.render_media_rules(models, profiles, emitted)
 
 
-def test_media_rules_name_the_model_that_actually_failed():
-    """The Trae Flash id is text-only upstream and must be in the list.
+def test_media_rules_leave_self_parsing_trae_pixels_intact():
+    """Trae's adapter pre-parses images for its text-only tier via GLM.
 
-    This is the id that answered 400 "image_url is only supported by certain
-    models" and killed a session whose history carried a screenshot — Trae's
-    adapter substitutes "[image/png content is not supported by current model]"
-    instead. The registry still records that model as text-only; the two extra
-    Trae models added for vision work are not downgraded.
+    The registry still records DeepSeek-V4.1-Flash as text-only, but the
+    watchdog must not replace the image with "[image]" before trae_bridge gets
+    to run its glm-5.3-flash parser. Removing the vision_bridges declaration
+    brings the registry-derived downgrade rule back.
     """
     doc, profiles = _load()
     models, providers = render_config.index_models(doc)
@@ -799,22 +798,26 @@ def test_media_rules_name_the_model_that_actually_failed():
     render_config.render_config(models, providers, profiles, emitted)
     text_only = render_config.render_media_rules(models, profiles, emitted)
 
-    assert "trae-deepseek-v4.1-flash" in text_only
+    assert profiles.get("vision_bridges", {}).get("trae") == "glm-5.3-flash"
+    assert "trae-deepseek-v4.1-flash" not in text_only
 
-    # The list is exactly the registry's text-only models: every model the
-    # registry records as vision=false, under the name the client sends, and
-    # nothing else. (The `[1m]` spelling is the same model — the watchdog
-    # strips the marker before the request goes upstream. The other direction,
-    # no name that is not text-only, is pinned by its own test below.)
+    # The list is exactly the non-self-parsing registry text-only models:
+    # every model recorded as vision=false, under the name the client sends,
+    # and nothing else.
     expected = {
         render_config.litellm_key_for(profiles, pname, mname)
         for (pname, mname), meta in models.items()
         if meta.get("vision") is False
+        and pname not in (profiles.get("vision_bridges") or {})
     }
-    assert expected, "the registry must still record a text-only model"
     group_names = {name for name, metas in render_config._group_metadata(models, profiles).items()
                    if all(meta.get("vision") is False for meta in metas)}
     assert {n.split("[", 1)[0] for n in text_only} == expected | group_names
+
+    raw_profiles = dict(profiles)
+    raw_profiles.pop("vision_bridges", None)
+    raw_text_only = render_config.render_media_rules(models, raw_profiles, emitted)
+    assert "trae-deepseek-v4.1-flash" in raw_text_only
 
 
 def test_media_rules_spare_the_models_that_can_read_images():
@@ -883,11 +886,11 @@ def test_media_rules_never_guess_on_an_unknown_model():
 
 
 def test_rendered_request_rules_carry_the_media_rule():
-    """The rule reaches the proxy through the rendered rules file."""
+    """The rule reaches the proxy, with Trae's self-parsed tier exempt."""
     rules_path = REPO / "bridge" / "request_rules.json"
     rules = json.loads(rules_path.read_text())
     assert "media_downgrade" in rules
-    assert "trae-deepseek-v4.1-flash" in rules["media_downgrade"]
+    assert "trae-deepseek-v4.1-flash" not in rules["media_downgrade"]
 
 
 

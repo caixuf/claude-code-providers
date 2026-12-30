@@ -585,6 +585,10 @@ def render_media_rules(
     instead of degenerating quietly.
     """
     aliases = profiles_doc.get("aliases") or {}
+    # A provider whose local adapter handles images itself (e.g. trae_bridge
+    # parsing via glm-5.3-flash) must keep the pixels instead of losing them
+    # to the watchdog's placeholder.
+    self_parsing = set((profiles_doc.get("vision_bridges") or {}).keys())
 
     def vision_of(pname: str, name: str):
         spec = aliases.get(name)
@@ -598,6 +602,8 @@ def render_media_rules(
 
     text_only: set[str] = set()
     for pname, names in (emitted_by_provider or {}).items():
+        if pname in self_parsing:
+            continue
         for name in names:
             if vision_of(pname, name) is False:
                 text_only.add(name)

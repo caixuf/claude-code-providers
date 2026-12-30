@@ -47,12 +47,14 @@ Limitations (v1)
 ----------------
 * ``max_tokens`` / ``temperature`` are accepted and ignored: Trae chooses the
   output cap from its own catalogue entry.
-* An image only reaches the model if the selected model is vision-capable.
-  TraeCLI itself decides this: with a text-only model (glm-5.3, deepseek-v4-pro)
-  it renders the tool result as ``[image/png content is not supported by
-  current model]`` and the model never sees pixels. Point the tier at a vision
-  model (doubao-seed, glm-5.3-flash, kimi-k3, minimax-m3, qwen3.8-max) or a
-  pasted image will be described only if the model decodes the bytes itself.
+* A text-only model still cannot read pixels. When a request carries images
+  and the selected model's catalogue row has ``multimodal=False``, the adapter
+  first asks ``CCP_TRAE_VISION_MODEL`` (default ``glm-5.3-flash``) to describe
+  each unique image, replaces the image blocks with those descriptions, and
+  sends the resulting text conversation to the requested model. Descriptions
+  are cached in memory by image hash so later turns do not re-parse history.
+  A vision-capable model (doubao-seed, glm-5.3-flash, etc.) receives pixels
+  directly as before.
 
 Usage:
   python3 trae_bridge.py --check              # validate auth, print identity
@@ -62,6 +64,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import queue
@@ -72,6 +75,7 @@ import time
 import urllib.error
 import urllib.request
 import uuid
+from collections import OrderedDict
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -104,6 +108,18 @@ JWT_TIMEOUT_S = 15
 
 # The catalogue changes rarely; TraeCLI itself fetches it once per process.
 CATALOGUE_TTL_S = 600
+
+# Image pre-parser for text-only Trae models. Override with an env var if
+# the Trae catalogue changes its GLM row or another fast vision model wins.
+VISION_PARSER_MODEL = os.environ.get("CCP_TRAE_VISION_MODEL", "glm-5.3-flash")
+VISION_PARSER_PROMPT = (
+    "请详细解析这张图片，供一个无法直接查看图片的文本编程模型使用。"
+    "请保留所有可见文字、代码、报错、表格、数字、界面元素和关键细节，"
+    "如为截图请说明其含义和异常点。只输出图片内容的客观描述。"
+)
+_VISION_CACHE: "OrderedDict[str, str]" = OrderedDict()
+_VISION_CACHE_LOCK = threading.Lock()
+_VISION_CACHE_MAX = 256
 
 
 def _opener() -> urllib.request.OpenerDirector:
@@ -485,6 +501,120 @@ def _text_of(content, images_as_placeholder: bool = True) -> str:
     return "".join(parts)
 
 
+def _has_image_blocks(messages) -> bool:
+    """True when any translatable Anthropic image block is present."""
+    def walk(value) -> bool:
+        if isinstance(value, dict):
+            if value.get("type") == "image" and _image_block(value) is not None:
+                return True
+            return any(walk(v) for v in value.values())
+        if isinstance(value, list):
+            return any(walk(v) for v in value)
+        return False
+    return walk(messages or [])
+
+
+def _image_key(block: dict) -> str:
+    """Stable cache key for an Anthropic image block (never logs the pixels)."""
+    source = block.get("source") or {}
+    stype = source.get("type")
+    if stype == "base64":
+        h = hashlib.sha256()
+        h.update(VISION_PARSER_MODEL.encode("utf-8"))
+        h.update(b"\0")
+        h.update(str(source.get("media_type") or "image/png").encode("utf-8"))
+        h.update(b"\0")
+        h.update(str(source.get("data") or "").encode("utf-8"))
+        return h.hexdigest()
+    if stype == "url":
+        h = hashlib.sha256()
+        h.update(VISION_PARSER_MODEL.encode("utf-8"))
+        h.update(b"\0")
+        h.update(str(source.get("url") or "").encode("utf-8"))
+        return h.hexdigest()
+    raw = json.dumps(block, ensure_ascii=False, sort_keys=True, default=str)
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()
+
+
+def _textualize_images(messages, describe) -> list:
+    """Return a copy of messages with image blocks replaced by text.
+
+    ``describe(block) -> str`` is called for each translatable image. Images
+    inside ``tool_result`` blocks are rewritten too. Unsupported image sources
+    are left alone so the normal translator can emit its in-band placeholder.
+    """
+    def rewrite(value):
+        if isinstance(value, list):
+            return [rewrite(item) for item in value]
+        if not isinstance(value, dict):
+            return value
+        if value.get("type") == "image" and _image_block(value) is not None:
+            text = describe(value)
+            return {
+                "type": "text",
+                "text": "[图片内容（%s 解析）]\n%s" % (VISION_PARSER_MODEL, text),
+            }
+        if "content" in value and isinstance(value.get("content"), (list, dict)):
+            copied = dict(value)
+            copied["content"] = rewrite(value["content"])
+            return copied
+        return dict(value)
+
+    return rewrite(list(messages or []))
+
+
+def _describe_image(auth, block: dict, verbose: bool = False) -> str:
+    """Ask the vision parser model to describe one image block."""
+    messages = [{"role": "user", "content": [
+        {"type": "text", "text": VISION_PARSER_PROMPT},
+        block,
+    ]}]
+    stream = TraeStream(
+        auth=auth, model=VISION_PARSER_MODEL, messages=messages,
+        system=None, tools=None, verbose=verbose, parse_images=False,
+    )
+    q = stream.start()
+    first = q.get()
+    if first[0] in ("error", "empty"):
+        raise RuntimeError("GLM image parse failed: %s" % first[1])
+    parts: list[str] = []
+    item = first
+    while True:
+        kind, data = item
+        if kind == "eof":
+            break
+        if kind == "error":
+            raise RuntimeError("GLM image parse failed: %s" % data)
+        if kind == "output" and isinstance(data, dict):
+            text = data.get("response")
+            if text:
+                parts.append(str(text))
+        item = q.get()
+    out = "".join(parts).strip()
+    if not out:
+        raise RuntimeError("GLM image parse returned an empty description")
+    return out
+
+
+def _describe_image_cached(auth, block: dict, verbose: bool = False) -> str:
+    """Describe an image once per hash; later turns reuse the text."""
+    key = _image_key(block)
+    with _VISION_CACHE_LOCK:
+        cached = _VISION_CACHE.get(key)
+        if cached is not None:
+            _VISION_CACHE.move_to_end(key)
+            return cached
+    text = _describe_image(auth, block, verbose)
+    with _VISION_CACHE_LOCK:
+        _VISION_CACHE[key] = text
+        _VISION_CACHE.move_to_end(key)
+        while len(_VISION_CACHE) > _VISION_CACHE_MAX:
+            _VISION_CACHE.popitem(last=False)
+    print("[trae] image parsed via %s (%d chars)" % (VISION_PARSER_MODEL, len(text)),
+          file=sys.stderr, flush=True)
+    return text
+
+
 def anthropic_to_trae(messages: list[dict], system) -> list[dict]:
     """Anthropic Messages -> Trae's message list.
 
@@ -605,7 +735,8 @@ class TraeStream:
     """One llm_raw_chat call, run on a thread and surfaced as an event queue."""
 
     def __init__(self, auth: TraeAuth, model: str, messages, system, tools,
-                 max_tokens=None, temperature=None, metadata=None, verbose=False):
+                 max_tokens=None, temperature=None, metadata=None, verbose=False,
+                 parse_images: bool = True):
         self.auth = auth
         self.verbose = verbose
         self.model = model
@@ -615,6 +746,7 @@ class TraeStream:
         self.max_tokens = max_tokens
         self.temperature = temperature
         self.metadata = metadata or {}
+        self.parse_images = parse_images
         self.last_http_status: int | None = None
 
     def resolve(self) -> dict:
@@ -661,6 +793,14 @@ class TraeStream:
     def _run(self, q: queue.Queue) -> None:
         try:
             entry = self.resolve()
+            messages = self.messages
+            if (self.parse_images and not entry.get("vision")
+                    and _has_image_blocks(messages)):
+                messages = _textualize_images(
+                    messages,
+                    lambda block: _describe_image_cached(
+                        self.auth, block, self.verbose),
+                )
             session_id = (str(self.metadata.get("session_id") or "")
                           or str(self.metadata.get("conversation_id") or "")
                           or str(uuid.uuid4()))
@@ -668,7 +808,7 @@ class TraeStream:
             body = {
                 "config_name": entry["config_name"],
                 "conversation_id": session_id,
-                "messages": anthropic_to_trae(self.messages, self.system),
+                "messages": anthropic_to_trae(messages, self.system),
                 "model_name": entry["model_name"],
                 "session_id": session_id,
                 "tools": anthropic_tools_to_trae(self.tools),

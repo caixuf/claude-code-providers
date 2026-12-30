@@ -129,13 +129,12 @@ profiles:
   # endpoint is the local adapter, not Trae itself — the adapter replays Trae's
   # private `llm_raw_chat` RPC using the PAT TraeCLI already stores on disk.
   #
-  # The default/sonnet tier is DeepSeek-V4.1-Flash, which is TEXT-ONLY: TraeCLI
-  # substitutes "[image/png content is not supported by current model]" if an
-  # image reaches it, so a pasted screenshot silently degrades. The two
-  # Doubao rungs are kept selectable with `ccp trae <model>` for vision
-  # work, but hold no tier, so a Claude Code slot cannot drift onto them.
-  # No GLM rung is registered for Trae at all (2026-12-23: too expensive
-  # per credit); Trae is DeepSeek-only outside the Doubao vision extras.
+  # The default/sonnet tier is DeepSeek-V4.1-Flash, which is TEXT-ONLY.
+  # When an image reaches that tier the Trae adapter automatically has
+  # glm-5.3-flash describe it, replaces the image block with the description,
+  # and continues on DeepSeek; descriptions are cached per image hash.
+  # glm-5.3-flash and the Doubao rungs stay selectable for direct vision use,
+  # but hold no tier, so a Claude Code slot cannot drift onto them.
   # Names are registry names (Trae `config_name`), which is what the adapter
   # matches against the live catalogue.
   trae:
@@ -304,6 +303,13 @@ providers:
         {ctx: 1000000, max_output: 384000, vision: true}
       opencode-go/kimi-k3:
         {ctx: 1050000, max_output: 131072, vision: true}
+
+# ── Providers whose adapter pre-parses images for text-only models ─────
+# trae_bridge asks glm-5.3-flash to describe any image on a text-only Trae
+# tier and forwards the description to the chosen model. The watchdog must
+# leave those image blocks intact instead of downgrading them to [image].
+vision_bridges:
+  trae: glm-5.3-flash
 
 # ── Short aliases exposed to LiteLLM (config.yaml model_name) ──────────
 # These are the names Claude Code puts in ANTHROPIC_MODEL. The `[1m]` marker

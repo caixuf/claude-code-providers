@@ -158,6 +158,77 @@ def test_text_of_notes_images_only_where_requested():
     assert tb._text_of(content, images_as_placeholder=False) == "a"
 
 
+# ── automatic GLM image parsing for text-only models ──────────────────────
+
+def _img(data):
+    return {"type": "image", "source": {
+        "type": "base64", "media_type": "image/png", "data": data}}
+
+
+def test_textualize_images_replaces_pixels_inside_user_and_tool_result():
+    msgs = [
+        {"role": "user", "content": [
+            {"type": "text", "text": "what is this?"}, _img("AAAA")]},
+        {"role": "assistant", "content": [
+            {"type": "tool_use", "id": "t1", "name": "Read", "input": {}}]},
+        {"role": "user", "content": [
+            {"type": "tool_result", "tool_use_id": "t1", "content": [
+                {"type": "text", "text": "image/png file read: p.png"}, _img("BBBB")]}]},
+    ]
+    seen = []
+
+    def describe(block):
+        seen.append(block)
+        return "截图里有一个红色报错框"
+
+    out = tb._textualize_images(msgs, describe)
+    assert len(seen) == 2
+    # Original payload must not be mutated: account-failover retries reuse it.
+    assert msgs[0]["content"][1]["type"] == "image"
+    assert out[0]["content"][0] == {"type": "text", "text": "what is this?"}
+    assert out[0]["content"][1]["type"] == "text"
+    assert "红色报错框" in out[0]["content"][1]["text"]
+    assert tb.VISION_PARSER_MODEL in out[0]["content"][1]["text"]
+    tool_blocks = out[2]["content"][0]["content"]
+    assert tool_blocks[0] == {"type": "text", "text": "image/png file read: p.png"}
+    assert tool_blocks[1]["type"] == "text"
+    assert "红色报错框" in tool_blocks[1]["text"]
+
+
+def test_untranslatable_image_is_left_for_the_normal_placeholder():
+    unsupported = {"type": "image", "source": {"type": "file", "file_id": "f1"}}
+    msgs = [{"role": "user", "content": [unsupported]}]
+    assert tb._has_image_blocks(msgs) is False
+    out = tb._textualize_images(msgs, lambda _b: "should not run")
+    assert out[0]["content"][0] == unsupported
+
+
+def test_image_description_cache_reuses_same_pixels(monkeypatch):
+    tb._VISION_CACHE.clear()
+    calls = []
+
+    def fake_describe(auth, block, verbose=False):
+        calls.append(block)
+        return "红色图片"
+
+    monkeypatch.setattr(tb, "_describe_image", fake_describe)
+    try:
+        assert tb._describe_image_cached(None, _img("SAME")) == "红色图片"
+        assert tb._describe_image_cached(None, _img("SAME")) == "红色图片"
+        assert len(calls) == 1
+        assert tb._describe_image_cached(None, _img("DIFF")) == "红色图片"
+        assert len(calls) == 2
+    finally:
+        tb._VISION_CACHE.clear()
+
+
+def test_image_cache_key_distinguishes_media_type_and_payload():
+    a = tb._image_key(_img("AAAA"))
+    b = tb._image_key(_img("AAAA"))
+    c = tb._image_key(_img("BBBB"))
+    assert a == b and a != c
+
+
 # ── tool translation ───────────────────────────────────────────────────────
 
 def test_tool_parameters_are_a_json_string():
