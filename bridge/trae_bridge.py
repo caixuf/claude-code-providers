@@ -94,8 +94,12 @@ TRAE_HOST = "https://api.enterprise.trae.cn"
 DEFAULT_PORT = 4100
 # The CLI ships this app id; the gateway rejects requests without it.
 TRAE_APP_ID = "7b3f9dc2-8a4e-5c6d-2f1b-9e4a3c5b7df0"
-TRAE_IDE_VERSION = "99.99.99"
-TRAE_IDE_VERSION_CODE = "20260206"
+# Trae gates the model catalogue on these client-version headers: the older
+# 99.99.99/20260206 pair still answers only the legacy 19-row list (1017
+# DeepSeek, no Kimi 3.2). The 0.218.0/20260908 pair matches Trae CLI 0.218 and
+# returns the 29-row list including DeepSeek-V4.1-Flash-1214 + kimi-k3.2-flash.
+TRAE_IDE_VERSION = "0.218.0"
+TRAE_IDE_VERSION_CODE = "20260908"
 
 # Re-exchange the PAT this long before the JWT actually lapses, so a long turn
 # never starts on a token that expires mid-stream.

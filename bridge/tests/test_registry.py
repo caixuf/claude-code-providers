@@ -418,7 +418,7 @@ def test_native_profile_sends_the_upstream_model_id_not_the_alias():
     doc, profiles = _load()
     models, providers = render_config.index_models(doc)
     # trae has an alias whose name differs from the upstream id
-    assert profiles["aliases"]["trae-deepseek-v4.1-flash"]["model"] == "DeepSeek-V4.1-Flash-1017"
+    assert profiles["aliases"]["trae-deepseek-v4.1-flash"]["model"] == "DeepSeek-V4.1-Flash-1214"
     rendered = render_config.render_profile(
         "trae",
         profiles["profiles"]["trae"],
@@ -658,7 +658,7 @@ def test_omp_renders_but_stays_out_of_the_default_groups():
     assert profiles["aliases"]["omp-deepseek-v4.1-flash"]["provider"] == "omp"
 
     clamp = render_config.render_clamp(models, providers, profiles)
-    # Trae DeepSeek-V4.1-Flash-1017 (the group fallback after MiMo was dropped
+    # Trae DeepSeek-V4.1-Flash-1214 (the group fallback after MiMo was dropped
     # for timing out) carries a 32k output cap, which sets the safe clamp.
     assert clamp["main"] == 32000
     assert clamp["pro"] == 32000
@@ -787,7 +787,7 @@ def _media_rules():
 def test_media_rules_leave_self_parsing_trae_pixels_intact():
     """Trae's adapter pre-parses images for its text-only tier via GLM.
 
-    The registry still records DeepSeek-V4.1-Flash-1017 as text-only, but the
+    The registry still records DeepSeek-V4.1-Flash-1214 as text-only, but the
     watchdog must not replace the image with "[image]" before trae_bridge gets
     to run its glm-5.3-flash parser. Removing the vision_bridges declaration
     brings the registry-derived downgrade rule back.
@@ -798,7 +798,7 @@ def test_media_rules_leave_self_parsing_trae_pixels_intact():
     render_config.render_config(models, providers, profiles, emitted)
     text_only = render_config.render_media_rules(models, profiles, emitted)
 
-    assert profiles.get("vision_bridges", {}).get("trae") == "glm-5.3-flash"
+    assert profiles.get("vision_bridges", {}).get("trae") == "DeepSeek-V4.1-Flash-1214"
     assert "trae-deepseek-v4.1-flash" not in text_only
 
     # The list is exactly the non-self-parsing registry text-only models:
@@ -814,10 +814,24 @@ def test_media_rules_leave_self_parsing_trae_pixels_intact():
                    if all(meta.get("vision") is False for meta in metas)}
     assert {n.split("[", 1)[0] for n in text_only} == expected | group_names
 
+    # Prove the exemption through a synthetic text-only row: the live registry
+    # has no vision=false models left after Trae's 1214 became multimodal.
+    doc2 = json.loads(json.dumps(doc))
+    for prov in doc2["providers"]:
+        if prov["name"] != "trae":
+            continue
+        for model in prov["models"]:
+            if model["name"] == "DeepSeek-V4.1-Flash-1214":
+                model["vision"] = False
+    index2, provs2 = render_config.index_models(doc2)
+    emitted2: dict[str, set[str]] = {}
+    render_config.render_config(index2, provs2, profiles, emitted2)
+    assert "trae-deepseek-v4.1-flash" not in render_config.render_media_rules(
+        index2, profiles, emitted2)
     raw_profiles = dict(profiles)
     raw_profiles.pop("vision_bridges", None)
-    raw_text_only = render_config.render_media_rules(models, raw_profiles, emitted)
-    assert "trae-deepseek-v4.1-flash" in raw_text_only
+    assert "trae-deepseek-v4.1-flash" in render_config.render_media_rules(
+        index2, raw_profiles, emitted2)
 
 
 def test_media_rules_spare_the_models_that_can_read_images():

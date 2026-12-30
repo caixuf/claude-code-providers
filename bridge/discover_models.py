@@ -337,30 +337,33 @@ PROVIDERS = {
         "endpoint_kind": "anthropic",
         "auth_env": "TRAECLI_PERSONAL_ACCESS_TOKEN",
 
-        # Curated set against Trae's live catalogue (2026-12-30): DeepSeek
-        # renamed its row to ...-1017; the old Doubao-Seed-2.1-pro/Evolving
-        # rows vanished and Doubao_1_6 (display Doubao-Seed-Code) is the
-        # remaining Doubao vision rung. glm-5.3-flash stays the 32k vision
-        # model and image parser; glm-5.3-flashx is the fast 16k vision rung
-        # restored at the owner's request. MiMo was dropped after repeated
-        # 30s timeouts.
+        # Curated set against Trae's current 29-row catalogue (2026-12-30,
+        # requires the 0.218.0/20260908 client-version headers): DeepSeek
+        # 1214 is the new default and is multimodal in this catalogue;
+        # kimi-k3.2-flash is the new fast Kimi; glm-5.3-flashx is the fast
+        # vision GLM; glm-5.3-flash is the image parser / 32k vision rung;
+        # Doubao_1_6 is the Doubao-Seed-Code vision rung. MiMo was dropped
+        # after repeated 30s timeouts.
         "only_models": [
-            "DeepSeek-V4.1-Flash-1017",
+            "DeepSeek-V4.1-Flash-1214",
+            "kimi-k3.2-flash",
             "Doubao_1_6",
             "glm-5.3-flash",
             "glm-5.3-flashx",
         ],
         "catalogue_command": ["trae_bridge.py", "--list-models-json"],
         # Everything the Trae catalogue publishes (ctx / max_output / vision)
-        # is taken automatically. The exceptions are the models that were
-        # needle-probed — the catalogue's prompt_max_tokens is a per-request
-        # cap, not the window.
+        # is taken automatically. The exceptions are the models with a
+        # measured window — the catalogue's prompt_max_tokens is a per-request
+        # cap, not the model window.
         "ctx_measured": {
-            "DeepSeek-V4.1-Flash-1017": 1000000,
+            "DeepSeek-V4.1-Flash-1214": 1000000,
+            "kimi-k3.2-flash": 1000000,
+            "Doubao_1_6": 184000,
             # GLM-5.3-Flash official window 1M (catalogue prompt_max 168k).
             "glm-5.3-flash": 1000000,
-            # FlashX family needle-probed at 1.05M; catalogue prompt cap 184k.
-            "glm-5.3-flashx": 1050000,
+            # FlashX family probed at 1.05M; cache max_context_window is 1M.
+            "glm-5.3-flashx": 1000000,
         },
         "max_output_default": None,
     },

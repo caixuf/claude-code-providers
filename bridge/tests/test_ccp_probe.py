@@ -332,8 +332,7 @@ def test_native_providers_are_probed_not_skipped():
 
     trae = get_configured_models(target="trae")
     assert {c["wire_name"] for c in trae} == {
-        "DeepSeek-V4.1-Flash-1017", "Doubao_1_6",
-        "glm-5.3-flash", "glm-5.3-flashx"}
+        "DeepSeek-V4.1-Flash-1214", "kimi-k3.2-flash", "deepseek-v4.1-flash"}
     assert all(c["native"] for c in trae)
 
     aiweber = get_configured_models(target="aiweber")
@@ -410,22 +409,22 @@ def _litellm_model_names() -> set:
 
 
 def test_a_native_model_absent_from_litellm_is_still_probeable():
-    """`DeepSeek-V4.1-Flash-1017` is not a LiteLLM model_name — the proxy knows that
+    """`DeepSeek-V4.1-Flash-1214` is not a LiteLLM model_name — the proxy knows that
     model as `trae-deepseek-v4.1-flash` — so probing the exact id through
     :4000 would 400.
 
     Its candidate must still name it and point at the provider's own endpoint.
     """
-    found = get_configured_models(target="DeepSeek-V4.1-Flash-1017")
+    found = get_configured_models(target="DeepSeek-V4.1-Flash-1214")
     assert found, "the exact id must resolve"
     trae = [c for c in found if c["provider"] == "trae"]
     assert trae, "the native provider must be among the results"
-    assert "DeepSeek-V4.1-Flash-1017" in [c["wire_name"] for c in trae]
+    assert "DeepSeek-V4.1-Flash-1214" in [c["wire_name"] for c in trae]
 
     # The premise, checked: LiteLLM knows the model under its alias and never
     # under the native id, so the exact id would 400 through the bridge.
     litellm_names = _litellm_model_names()
-    assert "DeepSeek-V4.1-Flash-1017" not in litellm_names
+    assert "DeepSeek-V4.1-Flash-1214" not in litellm_names
     assert "trae-deepseek-v4.1-flash" in litellm_names
 
     # The property under test is "the provider's own endpoint, not the LiteLLM
