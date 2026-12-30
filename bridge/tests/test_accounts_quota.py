@@ -208,3 +208,26 @@ def test_bar_is_proportional_and_clamped():
     assert cq._bar(250, 100, width=10) == "█" * 10
     # a zero total must not divide by zero
     assert cq._bar(1, 0, width=4) == " " * 4
+
+
+def test_omp_percent_windows_are_not_skipped(monkeypatch):
+    """omp reports plan windows as used percent with no absolute limit."""
+    import json as _json
+    import subprocess as _sp
+
+    doc = {"reports": [{"provider": "opencode-go", "limits": [
+        {"label": "5 Hour limit",
+         "window": {"label": "5 Hour", "resetsAt": 1798629332940},
+         "amount": {"used": 0, "usedFraction": 0, "unit": "percent"}},
+        {"label": "Monthly limit",
+         "window": {"label": "Monthly", "resetsAt": 1798645586000},
+         "amount": {"used": 100, "usedFraction": 1, "unit": "percent"}},
+    ]}]}
+    monkeypatch.setattr(
+        _sp, "run",
+        lambda *a, **k: _sp.CompletedProcess(a, 0, stdout=_json.dumps(doc), stderr=""))
+    monkeypatch.setattr(cq.shutil, "which", lambda _: "/usr/local/bin/omp")
+    out = cq.read_omp()
+    assert [(w["used"], w["total"], w["unit"]) for w in out["windows"]] == [
+        (0.0, 100.0, "percent"), (100.0, 100.0, "percent")]
+    assert out["windows"][0]["resets"].startswith("20")

@@ -109,6 +109,14 @@ def read_omp() -> dict:
             amount = limit.get("amount") or {}
             used = amount.get("used")
             total = amount.get("limit")
+            if total is None and amount.get("unit") == "percent":
+                # omp reports plan windows as a used percentage with no
+                # absolute limit (usedFraction/remainingFraction). The
+                # window total is 100 percent; without this every real
+                # window was skipped and quota read as empty.
+                total = 100
+                if used is None and amount.get("usedFraction") is not None:
+                    used = float(amount["usedFraction"]) * 100
             if used is None or total is None:
                 continue
             window = limit.get("window") or {}
@@ -118,6 +126,11 @@ def read_omp() -> dict:
             if window_label and window_label not in label:
                 name += f" ({window_label})"
             resets = window.get("resetsAt")
+            if isinstance(resets, (int, float)):
+                # omp sends epoch milliseconds; renderers expect text.
+                from datetime import datetime, timezone
+                resets = datetime.fromtimestamp(
+                    resets / 1000, tz=timezone.utc).isoformat()
             key = (name, resets)
             if key in seen:
                 continue

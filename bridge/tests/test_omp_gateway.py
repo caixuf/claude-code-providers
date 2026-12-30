@@ -152,3 +152,10 @@ def test_gateway_token_is_mirrored_without_a_provider_credential(tmp_path, monke
     assert "OTHER_KEY=keep" in text
     assert "OMP_AUTH_GATEWAY_TOKEN=gateway-token" in text
     assert (env.stat().st_mode & 0o777) == 0o600
+
+
+def test_unit_text_broker_bind_can_move_off_a_busy_port():
+    broker, gateway = og.unit_text("/usr/local/bin/omp", broker_bind="127.0.0.1:4011")
+    assert "auth-broker serve --bind=127.0.0.1:4011" in broker
+    assert "OMP_AUTH_BROKER_URL=http://127.0.0.1:4011" in gateway
+    assert "auth-gateway serve --bind=127.0.0.1:4010" in gateway

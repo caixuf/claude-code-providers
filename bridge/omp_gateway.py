@@ -378,14 +378,18 @@ def render_models(models: list[dict], as_json: bool = False) -> str:
     return "\n".join(lines)
 
 
-def unit_text(omp: str) -> tuple[str, str]:
+def unit_text(omp: str, broker_bind: str | None = None) -> tuple[str, str]:
+    # The broker default port (8765) collides with other local services on
+    # some machines (e.g. a Workbench on the same host). CCP_OMP_BROKER_BIND
+    # (host:port) moves the broker; the gateway is wired to the same address.
+    bind = broker_bind or os.environ.get("CCP_OMP_BROKER_BIND") or "127.0.0.1:8765"
     broker = f"""[Unit]
 Description=omp auth-broker (credential vault)
 After=network.target
 
 [Service]
 Type=simple
-ExecStart={omp} auth-broker serve --bind=127.0.0.1:8765
+ExecStart={omp} auth-broker serve --bind={bind}
 Restart=always
 RestartSec=3
 Environment=PYTHONUNBUFFERED=1
@@ -403,7 +407,7 @@ Type=simple
 ExecStart={omp} auth-gateway serve --bind=127.0.0.1:4010
 Restart=always
 RestartSec=3
-Environment=OMP_AUTH_BROKER_URL=http://127.0.0.1:8765
+Environment=OMP_AUTH_BROKER_URL=http://{bind}
 Environment=PYTHONUNBUFFERED=1
 
 [Install]
