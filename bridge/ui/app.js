@@ -18,7 +18,7 @@
     liveData: null,
     benchmarks: null,
     liveTimer: null,
-    excludeProbes: false,
+    excludeProbes: true,
     sourceFilter: "",
     overview: null,
     overview7: null,
@@ -1506,6 +1506,7 @@
   });
 
   loadStatus();
+  syncProbeToggles();
   loadOverview("7", true);
   loadLive();
   loadBenchmarks();
