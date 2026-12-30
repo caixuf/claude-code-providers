@@ -638,6 +638,22 @@ def build_live_telemetry(
     period_recs = filter_days(filtered_all, days)
 
     tail = filtered_all[-max(10, min(120, window)):]
+    # The cockpit oscilloscope is a "live" view. When hiding probes leaves no
+    # TPS-bearing traffic in the last 15 minutes (a quiet machine), fall back
+    # to the unfiltered tail so the chart shows current bridge activity
+    # instead of stale samples from hours ago.
+    probe_fallback = False
+    if exclude_probes:
+        limit = max(10, min(120, window))
+        recent_cut = (datetime.now(timezone.utc) - timedelta(minutes=15)).isoformat()
+        if not any(
+            (r.get("ts") or "") >= recent_cut and decode_tps(r) is not None
+            for r in tail
+        ):
+            unfiltered = filter_records(all_records, exclude_probes=False)[-limit:]
+            if unfiltered and any(decode_tps(r) is not None for r in unfiltered):
+                tail = unfiltered
+                probe_fallback = True
     series: list[dict[str, Any]] = []
     for r in tail:
         dtps = decode_tps(r)
@@ -676,6 +692,7 @@ def build_live_telemetry(
         "api_version": "v1",
         "days": days,
         "exclude_probes": exclude_probes,
+        "probe_fallback": probe_fallback,
         "latest": latest,
         "pulse": {
             "count": len(series),

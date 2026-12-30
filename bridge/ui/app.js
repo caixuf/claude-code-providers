@@ -132,7 +132,7 @@
     $("lrTtft").textContent = latest?.ttft_ms != null ? fmtMs(latest.ttft_ms) : (pulse.ttft_median != null ? fmtMs(pulse.ttft_median) : "—");
     $("lrTotal").textContent = latest?.total_ms != null ? fmtMs(latest.total_ms) : "—";
     $("lrModel").textContent = latest ? (latest.upstream_model || latest.model) : "—";
-    $("livePulseSub").textContent = `最近 ${pulse.count || 0} 次真实请求 · p50 TPS ${pulse.tps_median ?? "—"}/s · TTFT p50 ${fmtMs(pulse.ttft_median)} · 悬停查看详情 · 上海时间 (UTC+8)`;
+    $("livePulseSub").textContent = `最近 ${pulse.count || 0} 次请求${data.probe_fallback ? "（含 ccp-ping 探针）" : " · 真实请求"} · p50 TPS ${pulse.tps_median ?? "—"}/s · TTFT p50 ${fmtMs(pulse.ttft_median)} · 悬停查看详情 · 上海时间 (UTC+8)`;
 
     const isDaily = state.liveMetric === "daily";
     $("liveSplineChart").style.display = isDaily ? "none" : "block";

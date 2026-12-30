@@ -230,3 +230,45 @@ def test_static_assets_and_source_filtering(tmp_path):
     finally:
         srv.shutdown()
         srv.server_close()
+
+
+def test_live_falls_back_to_probes_when_real_traffic_is_stale(tmp_path):
+    from datetime import datetime, timedelta, timezone
+
+    def rec(ts, source):
+        return {
+            "ts": ts,
+            "provider": "trae",
+            "model": "main",
+            "source": source,
+            "streamed": True,
+            "input_tokens": 10,
+            "output_tokens": 100,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "total": 110,
+            "status": 200,
+            "ttft_ms": 100,
+            "total_ms": 1100,
+        }
+
+    old_ts = (datetime.now(timezone.utc) - timedelta(hours=3)).isoformat()
+    new_ts = (datetime.now(timezone.utc) - timedelta(minutes=1)).isoformat()
+
+    stale = tmp_path / "stale.jsonl"
+    stale.write_text(
+        "\n".join(json.dumps(r) for r in [rec(old_ts, "hermes"), rec(new_ts, "ccp-ping")]) + "\n",
+        encoding="utf-8",
+    )
+    data = ccp_ui_service.build_live_telemetry(stale, days="all", window=48, exclude_probes=True)
+    assert data["probe_fallback"] is True
+    assert data["series"][-1]["ts"] == new_ts
+
+    fresh = tmp_path / "fresh.jsonl"
+    fresh.write_text(
+        "\n".join(json.dumps(r) for r in [rec(new_ts, "hermes"), rec(new_ts, "ccp-ping")]) + "\n",
+        encoding="utf-8",
+    )
+    data = ccp_ui_service.build_live_telemetry(fresh, days="all", window=48, exclude_probes=True)
+    assert data["probe_fallback"] is False
+    assert all(x["source"] == "hermes" for x in data["series"])
