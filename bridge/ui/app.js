@@ -49,24 +49,24 @@
     if (tab === "providers" && !state.catalog) loadProviders();
   }
 
-  async function loadProviders() {
+  async function loadProviders(silent = false) {
     try {
       const cat = await api.providers();
       state.catalog = cat;
       renderProviderCatalog(cat);
     } catch (e) {
-      showToast("加载服务商目录失败：" + esc(e.message), "err");
+      if (!silent) showToast("加载服务商目录失败：" + esc(e.message), "err");
     }
   }
 
-  async function loadStatus() {
+  async function loadStatus(silent = false) {
     try {
       const data = await api.status();
       state.status = data;
       renderStatus(data);
       renderHero();
     } catch (e) {
-      showToast("加载状态失败：" + esc(e.message), "err");
+      if (!silent) showToast("加载状态失败：" + esc(e.message), "err");
     }
   }
 
@@ -538,6 +538,21 @@
     $("rankSetupMount").innerHTML = hasAa ? "" : _aaSetupCard(true);
     _renderLocalRows(localAll.filter((r) => r.deployment === "cloud"), validSort, "cloud");
     _bindRowClicks();
+  }
+
+  function startStatusLoop() {
+    const refresh = () => {
+      if (document.hidden) return;
+      loadStatus(true);
+      loadProviders(true);
+    };
+    // Routing chain / profiles / provider catalog are served live from the
+    // registry; poll them so edits show up without a manual page reload.
+    setInterval(refresh, 10000);
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) refresh();
+    });
   }
 
   function startLiveLoop() {
@@ -1510,5 +1525,6 @@
   loadOverview("7", true);
   loadLive();
   loadBenchmarks();
+  startStatusLoop();
   startLiveLoop();
 })();
