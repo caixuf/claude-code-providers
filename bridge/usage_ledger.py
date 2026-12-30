@@ -31,7 +31,13 @@ from pathlib import Path
 _SOURCE_SLUG_RE = re.compile(r"[^a-zA-Z0-9._:/-]+")
 
 
-def classify_source(headers=None, client_ip: str = "", explicit: str = "") -> str:
+LEGACY_HERMES = "hermes:inferred"
+LEGACY_UNTRACKED = "legacy:untracked"
+
+
+def classify_source(
+    headers=None, client_ip: str = "", explicit: str = "", endpoint: str = ""
+) -> str:
     """Identify the caller behind a bridge request without storing secrets.
 
     Priority:
@@ -74,6 +80,16 @@ def classify_source(headers=None, client_ip: str = "", explicit: str = "") -> st
         ("python-requests", "requests"),
     ):
         if needle in ua_low or needle in x_app:
+            # Hermes talks `chat_completions` through the stock OpenAI Python
+            # SDK (generic UA). On this loopback bridge that shape is Hermes;
+            # Claude Code uses /v1/messages. Its Anthropic route already
+            # announces itself as `HermesAgent/x.y`.
+            if (
+                label == "openai-sdk"
+                and endpoint.rstrip("/").endswith("/chat/completions")
+                and "python" in ua_low
+            ):
+                return "hermes"
             return label
 
     if "cli" in x_app and hdrs.get("anthropic-version"):
@@ -303,6 +319,15 @@ def normalize_record(
         _reasoning_from_extra(extra),
     )
     out_rec["allowance"] = _allowance_from_extra(extra)
+    if not str(rec.get("source") or "").strip():
+        # Rows written before caller attribution (2026-12-30) carry no UA /
+        # endpoint. OpenAI-shaped `extra` can only come from the
+        # /v1/chat/completions face, which on this host is Hermes; anything
+        # else stays honestly labelled instead of masquerading as `unknown`.
+        is_openai_shape = bool(extra) and any(
+            k in extra for k in ("prompt_tokens", "completion_tokens")
+        )
+        out_rec["source"] = LEGACY_HERMES if is_openai_shape else LEGACY_UNTRACKED
     prov = infer_provider(rec, provider_map)
     if prov:
         out_rec["provider"] = prov

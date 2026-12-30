@@ -613,7 +613,7 @@ async def proxy(request: Request) -> Response:
     model_group = (r.headers.get("x-litellm-model-group") or "").strip()
     req_endpoint = request.url.path.rstrip("/") or "/"
     client_ip = request.client.host if request.client else ""
-    req_source = classify_source(request.headers, client_ip=client_ip)
+    req_source = classify_source(request.headers, client_ip=client_ip, endpoint=req_endpoint)
     req_ua = safe_user_agent(request.headers)
     _is_inference_path = req_endpoint in (
         "/v1/messages",

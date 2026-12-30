@@ -287,6 +287,19 @@ def test_classify_source_and_filtering():
     assert classify_source({"User-Agent": "python-httpx/0.28"}) == "httpx"
     assert classify_source({"User-Agent": "curl/8.5.0"}) == "curl"
     assert classify_source({}) == "unknown"
+    # Hermes: OpenAI SDK on chat_completions, or its own Anthropic UA.
+    oa = {"User-Agent": "OpenAI/Python 1.99.1"}
+    assert classify_source(oa, endpoint="/v1/chat/completions") == "hermes"
+    assert classify_source(oa, endpoint="/v1/messages") == "openai-sdk"
+    assert classify_source({"User-Agent": "HermesAgent/0.9.0"}) == "hermes"
+
+
+def test_legacy_rows_without_source_are_inferred_not_unknown():
+    openai_row = {"model": "main", "extra": {"prompt_tokens": 10, "completion_tokens": 2}}
+    anth_row = {"model": "main", "input_tokens": 5, "output_tokens": 1}
+    assert normalize_record(openai_row, {})["source"] == "hermes:inferred"
+    assert normalize_record(anth_row, {})["source"] == "legacy:untracked"
+    assert normalize_record({**anth_row, "source": "curl"}, {})["source"] == "curl"
 
     recs = [
         {"source": "ccp-ping", "endpoint": "/v1/messages", "input_tokens": 10, "output_tokens": 5},

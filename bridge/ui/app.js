@@ -1037,6 +1037,9 @@
     if (!src || src === "unknown") return `<span class="tag-pill">unknown</span>`;
     if (src === "ccp-ping" || src === "ccp-probe") return `<span class="tag-pill warn">${esc(src)}</span>`;
     if (src === "claude-code") return `<span class="tag-pill accent">${esc(src)}</span>`;
+    if (src === "hermes") return `<span class="tag-pill accent">hermes</span>`;
+    if (src === "hermes:inferred") return `<span class="tag-pill accent" title="历史记录未采集调用头；按 OpenAI chat_completions 形态推断为 Hermes">hermes · 推断</span>`;
+    if (src === "legacy:untracked") return `<span class="tag-pill" title="2026-12-30 调用源采集上线前的历史记录，无法还原调用方">历史未采集</span>`;
     return `<span class="tag-pill ok">${esc(src)}</span>`;
   }
 
