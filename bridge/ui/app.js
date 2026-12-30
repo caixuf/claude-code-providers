@@ -12,8 +12,11 @@
     reportPeriod: "day",
     liveMetric: "tps",
     liveAuto: true,
-    rankSort: "score",
+    rankBoard: "intelligence",
+    rankSubFilter: "all",
+    rankSort: "intelligence_index",
     liveData: null,
+    benchmarks: null,
     liveTimer: null,
     excludeProbes: false,
     sourceFilter: "",
@@ -93,6 +96,33 @@
     }
   }
 
+  async function loadBenchmarks() {
+    try {
+      const data = await api.benchmarks(state.days, state.excludeProbes);
+      state.benchmarks = data;
+      renderRankingBoard();
+    } catch (_) {
+      renderRankingBoard();
+    }
+  }
+
+  async function triggerAaRefresh() {
+    const btn = $("aaRefreshBtn");
+    const orig = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = "拉取中…";
+    try {
+      const res = await api.refreshBenchmarks();
+      showToast(`AA v2 已更新：${res.total_models || 0} 个模型`, "ok");
+      await loadBenchmarks();
+    } catch (e) {
+      showToast("AA 刷新失败：" + esc(e.message), "err");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = orig;
+    }
+  }
+
   function renderLive(data) {
     if (!data) return;
     const latest = data.latest;
@@ -115,44 +145,241 @@
       charts.liveSpline("liveSplineChart", data.series || [], state.liveMetric, $("chartTooltip"));
     }
 
-    renderRanking(data.ranking || []);
+    renderRankingBoard();
   }
 
-  function renderRanking(rows) {
-    const key = state.rankSort;
-    const sorted = [...rows].sort((a, b) => {
-      if (key === "ttft_ms_p50") {
-        const av = a[key] ?? 1e9, bv = b[key] ?? 1e9;
-        return av - bv;
-      }
-      return (b[key] ?? -1) - (a[key] ?? -1);
-    });
-    const head = `
-      <div class="rank-row rank-head">
-        <div>#</div>
-        <div>模型</div>
-        <div>Provider</div>
-        <div>综合评分条</div>
-        <div style="text-align:right">TPS p50</div>
-        <div style="text-align:right">TTFT p50</div>
-        <div style="text-align:right">命中率</div>
-        <div style="text-align:right">Req</div>
-        <div style="text-align:right">Score</div>
+  function _aaSetupCard(compact = false) {
+    const bm = state.benchmarks || {};
+    const insights = bm.insights_url || "https://artificialanalysis.ai/insights";
+    const envVar = bm.env_var || "ARTIFICIAL_ANALYSIS_API_KEY";
+    const envPath = bm.proxy_env_path || "~/.config/litellm/proxy.env";
+    if (compact) {
+      return `
+        <div class="rank-setup-card compact">
+          <div class="rank-setup-desc">
+            <strong style="color:#fff">AA 官方数据未接入</strong> · 仅需在 <code class="mono">${esc(envPath)}</code> 添加免费 <code class="mono">${esc(envVar)}</code> 即可解锁全球官方对比（绝不编造分数）
+          </div>
+          <div class="rank-setup-actions">
+            <a class="btn" href="${esc(insights)}" target="_blank" rel="noopener noreferrer">获取免费 Key</a>
+            <button class="btn" type="button" data-aa-sync="1">我已配置，刷新</button>
+          </div>
+        </div>
+      `;
+    }
+    return `
+      <div class="rank-setup-card">
+        <div>
+          <div class="rank-setup-title">尚未配置 Artificial Analysis 官方 API Key</div>
+          <div class="rank-setup-desc">
+            此榜单直连官方 <code class="mono">GET /api/v2/language/models/free</code>（Intelligence / Coding / Agentic 指数、输出速度、TTFT、价格），<strong>不展示任何伪造或硬编码分数</strong>。<br/>
+            在免费账号后台申请 Key 后，写入 <code class="mono">${esc(envPath)}</code> 并点击「刷新 AA」：
+          </div>
+          <div class="rank-setup-code">${esc(envVar)}=your_aa_api_key</div>
+        </div>
+        <div class="rank-setup-actions">
+          <a class="btn btn-accent" href="${esc(insights)}" target="_blank" rel="noopener noreferrer">前往 AA 获取免费 Key</a>
+          <button class="btn" type="button" data-aa-sync="1">立即刷新</button>
+        </div>
       </div>
     `;
+  }
+
+  function _localRowsAll() {
+    const d = state.liveData || {};
+    return d.ranking_all || d.ranking || [];
+  }
+
+  function _bindRowClicks() {
+    $("rankList").querySelectorAll("[data-rank-model]").forEach((row) => {
+      row.onclick = () => {
+        $("logSearch").value = row.dataset.rankModel;
+        setTab("logs");
+        loadRequests();
+      };
+    });
+    $("rankSetupMount").querySelectorAll("[data-aa-sync]").forEach((btn) => {
+      btn.onclick = triggerAaRefresh;
+    });
+  }
+
+  function _renderAaRows(rows, sortKey, mode = "intelligence") {
+    const sorted = [...rows].sort((a, b) => {
+      if (sortKey === "median_ttft_ms" || sortKey === "price_in_1m" || sortKey === "price_out_1m" || sortKey === "cost_per_task") {
+        const av = a[sortKey] ?? 1e12, bv = b[sortKey] ?? 1e12;
+        return av - bv;
+      }
+      return (b[sortKey] ?? -1) - (a[sortKey] ?? -1);
+    });
+    const maxVal = Math.max(
+      1,
+      ...sorted.map((r) => Number(sortKey === "median_tps" ? (r.median_tps ?? 0) : (sortKey === "engineering_index" ? (r.engineering_index ?? 0) : (r[sortKey] ?? r.intelligence_index ?? 0))))
+    );
+    const isCloud = mode === "cloud";
+    const barLabel = sortKey === "engineering_index" ? "工程指数" : (sortKey === "median_tps" ? "输出速度" : (sortKey === "cost_per_task" ? "任务成本" : (sortKey === "price_in_1m" ? "输入单价" : "智力指数")));
+    const head = isCloud
+      ? `
+        <div class="rank-row aa-row rank-head">
+          <div>#</div>
+          <div>模型 (AA 全球定价)</div>
+          <div>厂商</div>
+          <div>${barLabel}</div>
+          <div style="text-align:right">智力</div>
+          <div style="text-align:right">输入 $/1M</div>
+          <div style="text-align:right">输出 $/1M</div>
+          <div style="text-align:right">缓存 $/1M</div>
+          <div style="text-align:right">AA TPS</div>
+        </div>
+      `
+      : `
+        <div class="rank-row aa-row rank-head">
+          <div>#</div>
+          <div>模型 (AA 官方)</div>
+          <div>厂商</div>
+          <div>${barLabel}</div>
+          <div style="text-align:right">智力</div>
+          <div style="text-align:right">工程</div>
+          <div style="text-align:right">AA TPS</div>
+          <div style="text-align:right">AA TTFT</div>
+          <div style="text-align:right">${mode === "intelligence" ? "成本/任务" : "本机 TPS"}</div>
+        </div>
+      `;
     if (!sorted.length) {
-      $("rankList").innerHTML = head + `<div class="empty">当前周期无足够模型数据</div>`;
+      $("rankList").innerHTML = head + `<div class="empty">当前筛选下暂无 AA 官方记录</div>`;
       return;
     }
     const body = sorted.map((r, i) => {
       const rank = i + 1;
       const numCls = rank <= 3 ? `r${rank}` : "";
+      const barVal = Number(r[sortKey] ?? r.intelligence_index ?? 0);
+      const barPct = sortKey === "median_ttft_ms"
+        ? (r[sortKey] != null ? Math.max(8, 100 - Math.min(92, barVal / 120)) : 0)
+        : (sortKey.startsWith("price_") || sortKey === "cost_per_task"
+          ? (r[sortKey] != null ? Math.max(8, 100 - Math.min(92, barVal * 15)) : 0)
+          : Math.max(4, Math.min(100, (100 * barVal) / maxVal)));
+      const barCls = rank === 1 ? "r1" : "intel";
+      const channels = r.local_channels || [];
+      const localPill = r.local_configured ? `<span class="tag-pill ok" style="margin-left:6px">${channels.length > 1 ? `已配 ${channels.length} 渠` : "已配"}</span>` : "";
+      const creatorDot = r.creator_color ? `<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${esc(r.creator_color)};box-shadow:inset 0 0 0 1px rgba(255,255,255,0.28);margin-right:7px;vertical-align:middle"></span>` : "";
+      const chSummary = channels.length
+        ? channels.map((c) => `${c.provider || c.local_model}${c.local_tps_p50 != null ? " " + c.local_tps_p50.toFixed(0) + "/s" : ""}`).join(" · ")
+        : (r.local_model ? `${r.local_model} (${r.local_requests} req)` : "");
+      if (isCloud) {
+        return `
+          <div class="rank-row aa-row ${r.local_model ? "clickable" : ""}" ${r.local_model ? `data-rank-model="${esc(r.local_model)}"` : ""}>
+            <div class="rank-num ${numCls}">${String(rank).padStart(2, "0")}</div>
+            <div style="min-width:0">
+              <div class="mono ellipsis" style="color:#fff;font-weight:600" title="${esc(r.name)}">${esc(r.name)}${localPill}</div>
+              ${chSummary ? `<div class="rank-subline mono">${esc(chSummary)}</div>` : ""}
+            </div>
+            <div class="ellipsis" style="color:var(--text-2);font-size:13px">${creatorDot}${esc(r.creator || "—")}</div>
+            <div class="rank-bar ${barCls}"><i style="width:${barPct.toFixed(1)}%"></i></div>
+            <div class="mono" style="text-align:right;font-weight:700;color:#fff">${r.intelligence_index != null ? r.intelligence_index.toFixed(1) : "—"}</div>
+            <div class="mono" style="text-align:right;color:var(--warn)">${r.price_in_1m != null ? `$${r.price_in_1m.toFixed(2)}` : "—"}</div>
+            <div class="mono" style="text-align:right;color:var(--text-2)">${r.price_out_1m != null ? `$${r.price_out_1m.toFixed(2)}` : "—"}</div>
+            <div class="mono" style="text-align:right;color:var(--series-cache)">${r.price_cache_1m != null ? `$${r.price_cache_1m.toFixed(3)}` : "—"}</div>
+            <div class="mono" style="text-align:right;color:var(--accent)">${r.median_tps != null ? r.median_tps.toFixed(0) + "/s" : "—"}</div>
+          </div>
+        `;
+      }
+      const rightCol = mode === "intelligence"
+        ? (r.cost_per_task != null ? `$${r.cost_per_task.toFixed(2)}` : "—")
+        : (r.local_tps_p50 != null ? `${r.local_tps_p50.toFixed(0)}/s` : "—");
+      return `
+        <div class="rank-row aa-row ${r.local_model ? "clickable" : ""}" ${r.local_model ? `data-rank-model="${esc(r.local_model)}"` : ""}>
+          <div class="rank-num ${numCls}">${String(rank).padStart(2, "0")}</div>
+          <div style="min-width:0">
+            <div class="mono ellipsis" style="color:#fff;font-weight:600" title="${esc(r.name)}">${esc(r.name)}${localPill}</div>
+            ${chSummary ? `<div class="rank-subline mono">${esc(chSummary)}</div>` : ""}
+          </div>
+          <div class="ellipsis" style="color:var(--text-2);font-size:13px">${creatorDot}${esc(r.creator || "—")}</div>
+          <div class="rank-bar ${barCls}"><i style="width:${barPct.toFixed(1)}%"></i></div>
+          <div class="mono" style="text-align:right;font-weight:700;color:#fff">${r.intelligence_index != null ? r.intelligence_index.toFixed(1) : "—"}</div>
+          <div class="mono" style="text-align:right;color:var(--text-2)">${r.engineering_index != null ? r.engineering_index.toFixed(1) : "—"}</div>
+          <div class="mono" style="text-align:right;color:var(--accent)">${r.median_tps != null ? r.median_tps.toFixed(0) + "/s" : "—"}</div>
+          <div class="mono" style="text-align:right;color:var(--series-cache)">${fmtMs(r.median_ttft_ms)}</div>
+          <div class="mono" style="text-align:right;color:${mode === "intelligence" ? "var(--warn)" : "var(--ok)"}">${rightCol}</div>
+        </div>
+      `;
+    }).join("");
+    $("rankList").innerHTML = head + body;
+  }
+
+  function _renderLocalRows(rows, sortKey, mode = "local") {
+    const sorted = [...rows].sort((a, b) => {
+      if (sortKey === "score") {
+        // Fairness guard: never let non-streaming rows with zero latency/TPS steal #1.
+        const aSpd = a.has_speed ? 1 : 0, bSpd = b.has_speed ? 1 : 0;
+        if (aSpd !== bSpd) return bSpd - aSpd;
+        const aMin = (a.requests || 0) >= 2 ? 1 : 0, bMin = (b.requests || 0) >= 2 ? 1 : 0;
+        if (aMin !== bMin) return bMin - aMin;
+        if ((b.score ?? -1) !== (a.score ?? -1)) return (b.score ?? -1) - (a.score ?? -1);
+        return (b.requests || 0) - (a.requests || 0);
+      }
+      if (sortKey === "ttft_ms_p50" || sortKey === "total_ms_p50") {
+        return (a[sortKey] ?? 1e12) - (b[sortKey] ?? 1e12);
+      }
+      return (b[sortKey] ?? -1) - (a[sortKey] ?? -1);
+    });
+    const maxTps = Math.max(1, ...sorted.map((r) => Number(r.decode_tps_p50 || 0)));
+    const isSpeed = mode === "speed";
+    const head = isSpeed
+      ? `
+        <div class="rank-row speed-row rank-head">
+          <div>#</div>
+          <div>模型</div>
+          <div>Provider / 域</div>
+          <div>解码速度条</div>
+          <div style="text-align:right">TPS p50</div>
+          <div style="text-align:right">TTFT p50</div>
+          <div style="text-align:right">端到端 p50</div>
+          <div style="text-align:right">Req</div>
+        </div>
+      `
+      : `
+        <div class="rank-row rank-head">
+          <div>#</div>
+          <div>模型</div>
+          <div>Provider / 域</div>
+          <div>本机综合评分条</div>
+          <div style="text-align:right">TPS p50</div>
+          <div style="text-align:right">TTFT p50</div>
+          <div style="text-align:right">命中率</div>
+          <div style="text-align:right">Req</div>
+          <div style="text-align:right">Score</div>
+        </div>
+      `;
+    if (!sorted.length) {
+      $("rankList").innerHTML = head + `<div class="empty">当前筛选下无足够实测样本</div>`;
+      return;
+    }
+    const scopeLabel = (d) => (d === "local" ? `<span class="tag-pill ok">本地</span>` : (d === "routing" ? `<span class="tag-pill accent">路由组</span>` : `<span class="tag-pill">云端</span>`));
+    const body = sorted.map((r, i) => {
+      const rank = i + 1;
+      const numCls = rank <= 3 ? `r${rank}` : "";
       const barCls = rank === 1 ? "r1" : "";
+      if (isSpeed) {
+        const w = r.decode_tps_p50 != null ? Math.max(5, Math.min(100, (100 * r.decode_tps_p50) / maxTps)) : 0;
+        return `
+          <div class="rank-row speed-row" data-rank-model="${esc(r.model)}">
+            <div class="rank-num ${numCls}">${String(rank).padStart(2, "0")}</div>
+            <div class="mono ellipsis" style="color:#fff;font-weight:600">${esc(r.model)}</div>
+            <div style="display:flex;gap:6px;align-items:center">${scopeLabel(r.deployment)}</div>
+            <div class="rank-bar ${barCls}"><i style="width:${w.toFixed(1)}%"></i></div>
+            <div class="mono" style="text-align:right;color:var(--accent);font-weight:700">${r.decode_tps_p50 != null ? r.decode_tps_p50.toFixed(1) + "/s" : "—"}</div>
+            <div class="mono" style="text-align:right;color:var(--series-cache)">${fmtMs(r.ttft_ms_p50)}</div>
+            <div class="mono" style="text-align:right;color:var(--text-2)">${fmtMs(r.total_ms_p50)}</div>
+            <div class="mono" style="text-align:right;color:var(--text-3)">${r.requests}</div>
+          </div>
+        `;
+      }
       return `
         <div class="rank-row" data-rank-model="${esc(r.model)}">
           <div class="rank-num ${numCls}">${String(rank).padStart(2, "0")}</div>
-          <div class="mono ellipsis" style="color:#fff;font-weight:600">${esc(r.model)}</div>
-          <div>${r.provider ? `<span class="tag-pill">${esc(r.provider)}</span>` : "—"}</div>
+          <div style="min-width:0">
+            <div class="mono ellipsis" style="color:#fff;font-weight:600">${esc(r.model)}</div>
+            ${r.provider ? `<div class="rank-subline mono">${esc(r.provider)}</div>` : ""}
+          </div>
+          <div>${scopeLabel(r.deployment)}</div>
           <div class="rank-bar ${barCls}"><i style="width:${Math.max(4, Math.min(100, r.score)).toFixed(1)}%"></i></div>
           <div class="mono" style="text-align:right;color:var(--accent)">${r.decode_tps_p50 != null ? r.decode_tps_p50.toFixed(0) + "/s" : "—"}</div>
           <div class="mono" style="text-align:right;color:var(--series-cache)">${fmtMs(r.ttft_ms_p50)}</div>
@@ -163,13 +390,154 @@
       `;
     }).join("");
     $("rankList").innerHTML = head + body;
-    $("rankList").querySelectorAll("[data-rank-model]").forEach((row) => {
-      row.onclick = () => {
-        $("logSearch").value = row.dataset.rankModel;
-        setTab("logs");
-        loadRequests();
-      };
+  }
+
+  function _setPillGroup(id, items, activeKey, onClick) {
+    const el = $(id);
+    if (!items.length) { el.innerHTML = ""; return; }
+    el.innerHTML = items.map(([k, lbl]) => `<button data-k="${esc(k)}" class="${k === activeKey ? "on" : ""}" type="button">${esc(lbl)}</button>`).join("");
+    el.querySelectorAll("button").forEach((b) => b.onclick = () => onClick(b.dataset.k));
+  }
+
+  function renderRankingBoard() {
+    const board = state.rankBoard;
+    const bm = state.benchmarks || {};
+    const hasAa = Boolean(bm.has_cache);
+    const localAll = _localRowsAll();
+    const versionTag = bm.intelligence_index_version ? `AA v${bm.intelligence_index_version}` : "AA 未配置";
+
+    document.querySelectorAll("#rankBoardTabs button").forEach((b) => {
+      b.classList.toggle("on", b.dataset.board === board);
     });
+
+    if (board === "intelligence") {
+      $("rankSourceBadge").textContent = hasAa ? versionTag : "需配置 AA Key";
+      $("rankSourceBadge").className = "tag-pill " + (hasAa ? "accent" : "warn");
+      $("rankSub").textContent = hasAa
+        ? `仅 AA 官方智力与工程榜（${versionTag} · ${bm.total_models} 模型 · 更新于 ${(bm.fetched_at || "").slice(0, 16).replace("T", " ")} UTC）· 本机多渠道已合并去重`
+        : "官方智力指数直连 Artificial Analysis v2 API · 未配置 Key 时不展示伪造分数";
+      const intelSubs = [["all", "全球 Top 30"], ["matched", `本机已配 (${(bm.matched_local || []).length} 款)`]];
+      const validSub = intelSubs.some(([k]) => k === state.rankSubFilter) ? state.rankSubFilter : "all";
+      state.rankSubFilter = validSub;
+      const validSort = ["intelligence_index", "engineering_index", "cost_per_task", "median_ttft_ms"].includes(state.rankSort) ? state.rankSort : "intelligence_index";
+      state.rankSort = validSort;
+      _setPillGroup("rankSubFilter", intelSubs, validSub, (k) => { state.rankSubFilter = k; renderRankingBoard(); });
+      _setPillGroup("rankSortTabs", [["intelligence_index", "智力"], ["engineering_index", "工程"], ["cost_per_task", "任务成本"], ["median_ttft_ms", "首字"]], validSort, (k) => { state.rankSort = k; renderRankingBoard(); });
+
+      if (!hasAa) {
+        $("rankSetupMount").innerHTML = _aaSetupCard(false);
+        $("rankList").innerHTML = "";
+        _bindRowClicks();
+        return;
+      }
+      $("rankSetupMount").innerHTML = "";
+      const rows = validSub === "matched"
+        ? (bm.matched_local || []).map((x) => ({
+            ...x.aa,
+            local_configured: true,
+            local_model: x.local_model,
+            local_provider: x.provider,
+            local_tps_p50: x.local_tps_p50,
+            local_ttft_ms_p50: x.local_ttft_ms_p50,
+            local_requests: (x.local_channels || []).reduce((acc, c) => acc + (c.local_requests || 0), 0),
+            local_channels: x.local_channels || [],
+          }))
+        : (bm.top_intelligence || []);
+      _renderAaRows(rows, validSort, "intelligence");
+      _bindRowClicks();
+      return;
+    }
+
+    if (board === "speed") {
+      const validSub = ["local", "aa"].includes(state.rankSubFilter) ? state.rankSubFilter : "local";
+      state.rankSubFilter = validSub;
+      const isAaSpeed = validSub === "aa";
+      $("rankSourceBadge").textContent = isAaSpeed ? (hasAa ? versionTag : "需 AA Key") : "本机实测";
+      $("rankSourceBadge").className = "tag-pill " + (isAaSpeed && !hasAa ? "warn" : "ok");
+      $("rankSub").textContent = isAaSpeed
+        ? "速度专项 · 官方 Artificial Analysis 全球输出吞吐与 TTFT"
+        : "速度专项 · 本机近 7 天真实流式 TPS / TTFT（不含无速度样本），点击行查看明细";
+      _setPillGroup("rankSubFilter", [["local", "本机实测"], ["aa", "AA 全球"]], validSub, (k) => { state.rankSubFilter = k; renderRankingBoard(); });
+
+      if (isAaSpeed) {
+        const validSort = ["median_tps", "median_ttft_ms"].includes(state.rankSort) ? state.rankSort : "median_tps";
+        state.rankSort = validSort;
+        _setPillGroup("rankSortTabs", [["median_tps", "TPS"], ["median_ttft_ms", "TTFT"]], validSort, (k) => { state.rankSort = k; renderRankingBoard(); });
+        if (!hasAa) {
+          $("rankSetupMount").innerHTML = _aaSetupCard(false);
+          $("rankList").innerHTML = "";
+          _bindRowClicks();
+          return;
+        }
+        $("rankSetupMount").innerHTML = "";
+        _renderAaRows(bm.top_speed || [], validSort, "speed");
+        _bindRowClicks();
+        return;
+      }
+      const validSort = ["decode_tps_p50", "ttft_ms_p50", "total_ms_p50"].includes(state.rankSort) ? state.rankSort : "decode_tps_p50";
+      state.rankSort = validSort;
+      _setPillGroup("rankSortTabs", [["decode_tps_p50", "TPS"], ["ttft_ms_p50", "TTFT"], ["total_ms_p50", "端到端"]], validSort, (k) => { state.rankSort = k; renderRankingBoard(); });
+      $("rankSetupMount").innerHTML = hasAa ? "" : _aaSetupCard(true);
+      const speedRows = localAll.filter((r) => r.decode_tps_p50 != null || r.ttft_ms_p50 != null);
+      _renderLocalRows(speedRows, validSort, "speed");
+      _bindRowClicks();
+      return;
+    }
+
+    if (board === "local") {
+      const localSubs = [["self_hosted", "本地/自托管"], ["routing", "路由组"]];
+      const validSub = localSubs.some(([k]) => k === state.rankSubFilter) ? state.rankSubFilter : "self_hosted";
+      state.rankSubFilter = validSub;
+      $("rankSourceBadge").textContent = validSub === "routing" ? "本地路由组" : "纯本地/自托管";
+      $("rankSourceBadge").className = "tag-pill ok";
+      $("rankSub").textContent = validSub === "routing"
+        ? "仅本机 Bridge 虚拟路由组（main / pro / flash）实测表现，不含单独云端渠道"
+        : "仅本地适配器与自托管节点（trae :4100 / omp :4010 / dell 自托管），不混入云端 API";
+      _setPillGroup("rankSubFilter", localSubs, validSub, (k) => { state.rankSubFilter = k; renderRankingBoard(); });
+
+      const validSort = ["score", "decode_tps_p50", "ttft_ms_p50", "cache_hit_pct", "requests"].includes(state.rankSort) ? state.rankSort : "score";
+      state.rankSort = validSort;
+      _setPillGroup("rankSortTabs", [["score", "综合"], ["decode_tps_p50", "TPS"], ["ttft_ms_p50", "首字"], ["cache_hit_pct", "命中率"], ["requests", "调用量"]], validSort, (k) => { state.rankSort = k; renderRankingBoard(); });
+      $("rankSetupMount").innerHTML = "";
+      const rows = localAll.filter((r) => r.deployment === (validSub === "routing" ? "routing" : "local"));
+      _renderLocalRows(rows, validSort, "local");
+      _bindRowClicks();
+      return;
+    }
+
+    // board === "cloud"
+    const cloudSubs = [["my_cloud", "本机已配云端"], ["aa_pricing", "AA 全球定价"]];
+    const validSub = cloudSubs.some(([k]) => k === state.rankSubFilter) ? state.rankSubFilter : "my_cloud";
+    state.rankSubFilter = validSub;
+    $("rankSourceBadge").textContent = validSub === "aa_pricing" ? (hasAa ? `${versionTag} 定价` : "需 AA Key") : "纯云端实测";
+    $("rankSourceBadge").className = "tag-pill " + (validSub === "aa_pricing" && !hasAa ? "warn" : "accent");
+    $("rankSub").textContent = validSub === "aa_pricing"
+      ? "AA 官方云端 API 单价对照（输入 / 输出 / 缓存 $/1M），不混入本地节点"
+      : "仅远端云端 API 渠道（opencode / bailian / opendesign / ark 等），不含本地节点与路由组";
+    _setPillGroup("rankSubFilter", cloudSubs, validSub, (k) => { state.rankSubFilter = k; renderRankingBoard(); });
+
+    if (validSub === "aa_pricing") {
+      const validSort = ["price_in_1m", "intelligence_index", "median_tps"].includes(state.rankSort) ? state.rankSort : "price_in_1m";
+      state.rankSort = validSort;
+      _setPillGroup("rankSortTabs", [["price_in_1m", "输入价"], ["intelligence_index", "智力"], ["median_tps", "TPS"]], validSort, (k) => { state.rankSort = k; renderRankingBoard(); });
+      if (!hasAa) {
+        $("rankSetupMount").innerHTML = _aaSetupCard(false);
+        $("rankList").innerHTML = "";
+        _bindRowClicks();
+        return;
+      }
+      $("rankSetupMount").innerHTML = "";
+      _renderAaRows(bm.top_cloud || [], validSort, "cloud");
+      _bindRowClicks();
+      return;
+    }
+
+    const validSort = ["score", "decode_tps_p50", "ttft_ms_p50", "cache_hit_pct", "requests"].includes(state.rankSort) ? state.rankSort : "score";
+    state.rankSort = validSort;
+    _setPillGroup("rankSortTabs", [["score", "综合"], ["decode_tps_p50", "TPS"], ["ttft_ms_p50", "首字"], ["cache_hit_pct", "命中率"], ["requests", "调用量"]], validSort, (k) => { state.rankSort = k; renderRankingBoard(); });
+    $("rankSetupMount").innerHTML = hasAa ? "" : _aaSetupCard(true);
+    _renderLocalRows(localAll.filter((r) => r.deployment === "cloud"), validSort, "cloud");
+    _bindRowClicks();
   }
 
   function startLiveLoop() {
@@ -1105,11 +1473,17 @@
     startLiveLoop();
   });
 
-  $("rankSortTabs").querySelectorAll("button").forEach((b) => b.onclick = () => {
-    state.rankSort = b.dataset.rs;
-    $("rankSortTabs").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
-    if (state.liveData) renderRanking(state.liveData.ranking || []);
+  $("rankBoardTabs").querySelectorAll("button").forEach((b) => b.onclick = () => {
+    state.rankBoard = b.dataset.board;
+    // Pick the most honest default sub-filter per board
+    const hasAa = Boolean(state.benchmarks?.has_cache);
+    if (b.dataset.board === "intelligence") { state.rankSubFilter = "all"; state.rankSort = "intelligence_index"; }
+    else if (b.dataset.board === "speed") { state.rankSubFilter = "local"; state.rankSort = "decode_tps_p50"; }
+    else if (b.dataset.board === "local") { state.rankSubFilter = "self_hosted"; state.rankSort = "score"; }
+    else if (b.dataset.board === "cloud") { state.rankSubFilter = "my_cloud"; state.rankSort = "score"; }
+    renderRankingBoard();
   });
+  $("aaRefreshBtn").onclick = triggerAaRefresh;
 
   ["ledgerDaysTabs"].forEach((id) => {
     $(id).querySelectorAll("button").forEach((b) => b.onclick = () => {
@@ -1117,6 +1491,7 @@
       $(id).querySelectorAll("button").forEach((x) => x.classList.toggle("on", x.dataset.days === state.days));
       loadOverview(state.days);
       loadLive();
+      loadBenchmarks();
       if (state.tab === "logs") loadRequests();
     });
   });
@@ -1130,5 +1505,6 @@
   loadStatus();
   loadOverview("7", true);
   loadLive();
+  loadBenchmarks();
   startLiveLoop();
 })();

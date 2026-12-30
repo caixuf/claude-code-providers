@@ -64,6 +64,12 @@ CCP.api = {
       window: windowSize,
       exclude_probes: excludeProbes ? "1" : "",
     }),
+  benchmarks: (days = "7", excludeProbes = false) =>
+    CCP.api.get("/benchmarks", {
+      days,
+      exclude_probes: excludeProbes ? "1" : "",
+    }),
+  refreshBenchmarks: () => CCP.api.post("/benchmarks/refresh", {}),
   providers: () => CCP.api.get("/providers"),
   detectProvider: (payload) => CCP.api.post("/providers/detect", payload),
   overview: (days, opts = {}) =>

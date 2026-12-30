@@ -27,6 +27,7 @@ from ccp_ui_service import (  # noqa: E402
     CCP_BIN,
     LEDGER_DEFAULT,
     active_settings,
+    build_benchmarks,
     build_daily_report,
     build_live_telemetry,
     build_overview,
@@ -36,6 +37,7 @@ from ccp_ui_service import (  # noqa: E402
     build_status,
     detect_endpoint,
     profiles_list,
+    refresh_aa_benchmarks,
     run_cmd,
     sanitize_probe_results,
 )
@@ -186,6 +188,18 @@ def make_handler(ledger_path: Path):
                     ),
                 )
                 return
+            if api == "/api/benchmarks":
+                days = (qs.get("days") or ["7"])[0]
+                no_probes = _bool_param(qs, "exclude_probes")
+                self._send_json(
+                    200,
+                    build_benchmarks(
+                        ledger_path,
+                        days=days,
+                        exclude_probes=no_probes,
+                    ),
+                )
+                return
             if api == "/api/report":
                 period = (qs.get("period") or ["day"])[0]
                 key = (qs.get("key") or qs.get("day") or [""])[0] or None
@@ -241,6 +255,13 @@ def make_handler(ledger_path: Path):
                     )
                 finally:
                     _PROBE_LOCK.release()
+                return
+
+            if api == "/api/benchmarks/refresh":
+                res = refresh_aa_benchmarks()
+                code = 200 if res.get("ok") else int(res.get("code") or 502)
+                res.pop("code", None)
+                self._send_json(code, {"api_version": "v1", **res})
                 return
 
             if api == "/api/providers/detect":

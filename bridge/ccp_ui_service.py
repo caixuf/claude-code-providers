@@ -42,6 +42,11 @@ from usage_ledger import (  # noqa: E402
 )
 from ccp_report import DEFAULT_TRAE_LEDGER, build_daily_report, build_period_report  # noqa: E402
 from provider_presets import build_provider_catalog, detect_endpoint  # noqa: E402
+from aa_benchmarks import (  # noqa: E402
+    build_benchmarks_payload,
+    classify_deployment,
+    refresh_cache as refresh_aa_benchmarks,
+)
 
 _CACHE_LOCK = threading.Lock()
 _LEDGER_CACHE: dict[str, Any] = {"path": "", "mtime": -1.0, "size": -1, "records": []}
@@ -544,15 +549,18 @@ def _compute_model_ranking(
     available dimensions so they are not unfairly zeroed out.
     """
     grouped = aggregate(records, "model", pmap)
+    _, alias_prov = model_meta_map()
     raw_rows: list[dict[str, Any]] = []
     for key in sort_keys(grouped, "model"):
         d = grouped[key].as_dict()
-        # Guess best provider for display
+        # Guess best provider for display (fall back to registry provider/alias maps)
         prov = ""
         for r in reversed(records):
             if str(r.get("model") or "unknown") == key and r.get("provider"):
                 prov = str(r["provider"])
                 break
+        if not prov:
+            prov = pmap.get(key) or pmap.get(key.lower()) or alias_prov.get(key) or alias_prov.get(key.lower()) or ""
         ok_rate = (
             100.0 * (d["requests"] - d["errors"]) / d["requests"]
             if d["requests"]
@@ -562,6 +570,7 @@ def _compute_model_ranking(
             {
                 "model": key,
                 "provider": prov,
+                "deployment": classify_deployment(prov, key),
                 "ok_rate_pct": round(ok_rate, 1),
                 **d,
             }
@@ -675,8 +684,29 @@ def build_live_telemetry(
         },
         "series": series,
         "ranking": ranking[:12],
+        "ranking_all": ranking[:40],
         "ledger_total_records": len(all_records),
     }
+
+
+def build_benchmarks(
+    ledger_path: Path,
+    *,
+    days: str = "7",
+    exclude_probes: bool = False,
+) -> dict[str, Any]:
+    """Combine official Artificial Analysis v2 cache with local telemetry."""
+    pmap = load_provider_map()
+    all_records = load_records_cached(ledger_path, pmap)
+    period_recs = filter_days(
+        filter_records(all_records, exclude_probes=exclude_probes),
+        days,
+    )
+    ranking = _compute_model_ranking(period_recs, pmap)
+    payload = build_benchmarks_payload(local_ranking=ranking)
+    payload["local_ranking"] = ranking[:40]
+    payload["days"] = days
+    return payload
 
 
 def sanitize_probe_results(raw_results: Any) -> list[dict]:

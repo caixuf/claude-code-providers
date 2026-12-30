@@ -1232,13 +1232,75 @@
   padding-top: 30px;
   border-top: 1px solid var(--hairline);
 }
+.rank-top-head { margin-bottom: 14px; }
+.rank-subbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  margin-bottom: 16px;
+}
+.rank-subbar .seg-pills:empty { display: none; }
+.board-tabs button {
+  padding: 6px 16px;
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.rank-setup-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+  padding: 20px 24px;
+  margin-bottom: 16px;
+  border-radius: 14px;
+  background: linear-gradient(145deg, rgba(56, 189, 248, 0.08), rgba(255, 255, 255, 0.015));
+  border: 1px solid rgba(56, 189, 248, 0.28);
+}
+.rank-setup-card.compact {
+  padding: 13px 18px;
+  margin-bottom: 14px;
+  background: rgba(56, 189, 248, 0.045);
+  border-color: rgba(56, 189, 248, 0.2);
+}
+.rank-setup-title {
+  font-size: 15.5px;
+  font-weight: 600;
+  color: #fff;
+  margin-bottom: 4px;
+}
+.rank-setup-desc {
+  font-size: 13px;
+  color: var(--text-2);
+  line-height: 1.55;
+}
+.rank-setup-code {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: rgba(7, 9, 14, 0.85);
+  border: 1px solid var(--hairline-strong);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--accent);
+}
+.rank-setup-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
 .rank-list {
   display: flex;
   flex-direction: column;
 }
 .rank-row {
   display: grid;
-  grid-template-columns: 52px minmax(190px, 1.4fr) 100px minmax(130px, 1.3fr) 96px 96px 82px 82px 76px;
+  grid-template-columns: 52px minmax(190px, 1.4fr) 108px minmax(120px, 1.1fr) 92px 92px 84px 82px 76px;
   gap: 14px;
   align-items: center;
   padding: 13px 14px;
@@ -1246,6 +1308,14 @@
   border-radius: 10px;
   transition: background 0.14s;
   cursor: pointer;
+}
+.rank-row.aa-row {
+  grid-template-columns: 52px minmax(200px, 1.4fr) 118px minmax(110px, 1fr) 82px 82px 92px 92px 92px;
+  cursor: default;
+}
+.rank-row.aa-row.clickable { cursor: pointer; }
+.rank-row.speed-row {
+  grid-template-columns: 52px minmax(190px, 1.4fr) 108px minmax(130px, 1.2fr) 96px 96px 96px 82px;
 }
 .rank-row:hover { background: var(--surface-soft); }
 .rank-head {
@@ -1280,12 +1350,21 @@
   background: linear-gradient(90deg, #0ea5e9, #34d399);
 }
 .rank-bar.r1 i { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+.rank-bar.intel i { background: linear-gradient(90deg, #6366f1, #38bdf8); }
 .rank-score {
   font-family: var(--font-mono);
   font-size: 15px;
   font-weight: 700;
   color: #fff;
   text-align: right;
+}
+.rank-subline {
+  font-size: 11.5px;
+  color: var(--text-3);
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 @media (max-width: 980px) {
   .rank-list { overflow-x: auto; }

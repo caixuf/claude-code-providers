@@ -56,6 +56,7 @@ BUILTIN_PRESETS: tuple[dict[str, Any], ...] = (
 _IGNORED_ENV_NAMES = {
     "HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY", "ALL_PROXY",
     "http_proxy", "https_proxy", "no_proxy", "all_proxy",
+    "ARTIFICIAL_ANALYSIS_API_KEY",
 }
 
 

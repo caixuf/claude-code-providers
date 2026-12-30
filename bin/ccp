@@ -1803,6 +1803,16 @@ main() {
       py_bin=$(ccp_python)
       "$py_bin" "$repo_dir/bridge/ccp_report.py" "${@:2}"
       ;;
+    benchmarks|--benchmarks|aa)
+      local repo_dir py_bin
+      repo_dir=$(ccp_repo_dir)
+      if [ -z "$repo_dir" ] || [ ! -f "$repo_dir/bridge/aa_benchmarks.py" ]; then
+        echo -e "\033[31mError: repo checkout not found (need bridge/aa_benchmarks.py).\033[0m" >&2
+        return 1
+      fi
+      py_bin=$(ccp_python)
+      "$py_bin" "$repo_dir/bridge/aa_benchmarks.py" "${@:2}"
+      ;;
     ui|--ui)
       local repo_dir py_bin
       repo_dir=$(ccp_repo_dir)

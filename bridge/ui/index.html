@@ -127,19 +127,26 @@
       </section>
 
       <section class="rank-stage">
-        <div class="section-head">
+        <div class="section-head rank-top-head">
           <div>
-            <h2>大模型实时排行榜</h2>
-            <span class="stage-sub">基于近 7 天真实流量综合评分（可用率 35% + 首字 30% + 解码 TPS 25% + 缓存命中 10%）· 点击行查看请求明细</span>
+            <h2>大模型排行榜 <span class="tag-pill accent" id="rankSourceBadge" style="margin-left:8px;vertical-align:middle">4 榜单</span></h2>
+            <span class="stage-sub" id="rankSub">按智力、速度、本地、云端四维拆分 · 官方指数直连 Artificial Analysis v2，绝不编造分数</span>
           </div>
-          <div class="seg-pills" id="rankSortTabs">
-            <button class="on" data-rs="score">综合</button>
-            <button data-rs="decode_tps_p50">TPS</button>
-            <button data-rs="ttft_ms_p50">首字</button>
-            <button data-rs="cache_hit_pct">命中率</button>
-            <button data-rs="requests">调用量</button>
+          <div class="controls">
+            <div class="seg-pills board-tabs" id="rankBoardTabs" role="tablist" aria-label="排行榜维度">
+              <button class="on" data-board="intelligence" role="tab">智力榜</button>
+              <button data-board="speed" role="tab">速度榜</button>
+              <button data-board="local" role="tab">本地榜</button>
+              <button data-board="cloud" role="tab">云端榜</button>
+            </div>
+            <button class="btn" id="aaRefreshBtn" type="button" title="拉取 Artificial Analysis v2 最新官方数据">刷新 AA</button>
           </div>
         </div>
+        <div class="rank-subbar" id="rankSubbar">
+          <div class="seg-pills" id="rankSubFilter"></div>
+          <div class="seg-pills" id="rankSortTabs"></div>
+        </div>
+        <div id="rankSetupMount"></div>
         <div class="rank-list" id="rankList"></div>
       </section>
     </div>
