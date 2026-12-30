@@ -145,6 +145,19 @@ def _opener() -> urllib.request.OpenerDirector:
 _TRAE_INTERNAL_ROWS = ("summary", "custom_model_placeholder")
 
 
+# Trae's catalogue publishes prompt_max_tokens as a per-request cap (168000
+# for most rows), not the model's real window. These models were needle-probed
+# past that cap; keep this map in sync with discover_models.ctx_measured so
+# /v1/models advertises the same window the registry renders.
+_CTX_OVERRIDES = {
+    "DeepSeek-V4.1-Flash-1214": 1000000,
+    "kimi-k3.2-flash": 1000000,
+    "glm-5.3-flashx": 1000000,
+    "glm-5.3-flash": 1000000,
+    "Doubao_1_6": 184000,
+}
+
+
 def _catalogue_from(payload: dict) -> list[dict]:
     """Turn a get_config_list response into the models this subscription serves."""
     out = []
@@ -159,7 +172,10 @@ def _catalogue_from(payload: dict) -> list[dict]:
             "config_name": entry["config_name"],
             "model_name": details["model_name"],
             "display_name": display.get("display_name") or entry["config_name"],
-            "ctx": details.get("prompt_max_tokens") or 128000,
+            "ctx": _CTX_OVERRIDES.get(
+                entry["config_name"],
+                details.get("prompt_max_tokens") or 128000,
+            ),
             "max_output": details.get("max_tokens") or 8192,
             "vision": bool(display.get("multimodal")),
         })
