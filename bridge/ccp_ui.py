@@ -55,12 +55,17 @@ _STATIC_FILES: dict[str, tuple[str, str]] = {
 _PROBE_LOCK = threading.Lock()
 
 
-def _is_loopback_origin(origin: str) -> bool:
+def _is_allowed_origin(origin: str, host_header: str = "") -> bool:
+    """Allow no Origin, loopback Origins, or same-origin LAN requests."""
     if not origin:
         return True
     try:
         parsed = urllib.parse.urlparse(origin)
-        return parsed.hostname in ("127.0.0.1", "localhost", "::1")
+        if parsed.hostname in ("127.0.0.1", "localhost", "::1"):
+            return True
+        if host_header and parsed.netloc and parsed.netloc.lower() == host_header.strip().lower():
+            return True
+        return False
     except Exception:
         return False
 
@@ -218,8 +223,9 @@ def make_handler(ledger_path: Path):
 
         def do_POST(self) -> None:
             origin = self.headers.get("Origin") or ""
-            if not _is_loopback_origin(origin):
-                self._send_json(403, {"error": "loopback origin only"})
+            host_hdr = self.headers.get("Host") or ""
+            if not _is_allowed_origin(origin, host_hdr):
+                self._send_json(403, {"error": "cross-origin POST blocked"})
                 return
             api = _norm_api_path(urllib.parse.urlparse(self.path).path)
             body = self._read_json_body()

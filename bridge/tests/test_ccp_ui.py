@@ -133,9 +133,10 @@ def test_index_html_is_served(tmp_path):
         srv.server_close()
 
 
-def test_post_rejects_non_loopback_origin(tmp_path):
+def test_post_origin_policy(tmp_path):
     srv, base = _make_server(tmp_path)
     try:
+        # Cross-origin from an unrelated site stays blocked.
         req = urllib.request.Request(
             f"{base}/api/switch",
             data=json.dumps({"provider": "groups"}).encode("utf-8"),
@@ -147,6 +148,10 @@ def test_post_rejects_non_loopback_origin(tmp_path):
             raise AssertionError("expected 403")
         except urllib.error.HTTPError as e:
             assert e.code == 403
+
+        # Same-origin LAN requests are allowed just like loopback.
+        assert ccp_ui._is_allowed_origin("http://172.100.100.112:4020", "172.100.100.112:4020") is True
+        assert ccp_ui._is_allowed_origin("https://evil.example", "172.100.100.112:4020") is False
     finally:
         srv.shutdown()
         srv.server_close()
