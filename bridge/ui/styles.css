@@ -1108,11 +1108,17 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 8px;
 }
 .pv-actions {
   display: flex;
+  align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
+}
+.pv-actions .tag-pill {
+  line-height: 1.5;
 }
 .pv-card { cursor: pointer; }
 .pv-drawer-list {
