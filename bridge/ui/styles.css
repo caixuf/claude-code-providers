@@ -1118,7 +1118,11 @@
   gap: 8px;
 }
 .pv-actions .tag-pill {
-  line-height: 1.5;
+  display: inline-flex;
+  align-items: center;
+  padding: 7px 14px;
+  font-size: 12.5px;
+  line-height: 1.4;
 }
 .pv-card { cursor: pointer; }
 .pv-drawer-list {

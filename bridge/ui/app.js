@@ -624,7 +624,7 @@
       const footLeft = pr
         ? `<span class="${pr.available ? "ok" : "bad"}">${pr.available ? "OK " + fmtMs(pr.ttft_ms) : esc(pr.status || "ERR")}</span>`
         : `<span>${fmtCtx(n.ctx)} / ${fmtCtx(n.max_output)}</span>`;
-      const footRight = n.vision ? `<span>图</span>` : `<span>文本</span>`;
+      const footRight = n.vision ? `<span title="支持图片/视觉输入">Vision</span>` : `<span title="仅文本输入">Text</span>`;
       return charts.wireSvg(lead) + `
         <div class="f-node ${lead ? "lead" : ""} ${dead ? "dead" : ""}" title="${esc(n.name)} (${esc(n.provider)})">
           <div class="f-role"><span class="prov">${esc(n.provider || "?")}</span><span>${roleLabel}</span></div>
@@ -733,7 +733,7 @@
             : (p.key_configured ? `<span class="tag-pill ok">● ${esc(p.auth_env)}</span>` : `<span class="tag-pill bad">○ ${esc(p.auth_env || "未定义")}</span>`);
           const groupTags = (p.group_roles || []).slice(0, 3).map((g) => `<span class="tag-pill">${esc(g.group)} ${g.hop === 0 ? "首选" : "#" + g.hop}</span>`).join("");
           const modelsHtml = (p.models || []).length
-            ? `<div class="pv-models">${p.models.slice(0, 6).map((m) => `<button class="pv-model-btn" type="button" data-sw-prov="${esc(p.id)}" data-sw-model="${esc(m.name)}" title="切换至 ${esc(p.id)} / ${esc(m.name)} (${fmtCtx(m.ctx)})">${esc(m.name)}${m.vision ? " · 图" : ""}</button>`).join("")}</div>`
+            ? `<div class="pv-models">${p.models.slice(0, 6).map((m) => `<button class="pv-model-btn" type="button" data-sw-prov="${esc(p.id)}" data-sw-model="${esc(m.name)}" title="切换至 ${esc(p.id)} / ${esc(m.name)} (${fmtCtx(m.ctx)}${m.vision ? ", Vision" : ""})">${esc(m.name)}</button>`).join("")}</div>`
             : "";
           const canDetect = Boolean(p.api_base || p.base_url);
           const detectBtn = canDetect
