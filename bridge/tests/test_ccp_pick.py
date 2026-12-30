@@ -102,10 +102,10 @@ def test_native_folders_expose_upstream_ids(providers):
     t = providers["trae"]
     assert t.native
     names = [n for n, _ in t.models]
-    assert "DeepSeek-V4.1-Flash" in names  # vendor capitalisation is preserved
+    assert "DeepSeek-V4.1-Flash-1017" in names  # vendor capitalisation is preserved
     # The selectable name IS the upstream id: a native endpoint never sees an
     # alias, so there is nothing to strip.
-    assert dict(t.models)["DeepSeek-V4.1-Flash"] == "DeepSeek-V4.1-Flash"
+    assert dict(t.models)["DeepSeek-V4.1-Flash-1017"] == "DeepSeek-V4.1-Flash-1017"
 
     m = providers["minimax"]
     assert m.native
@@ -115,16 +115,16 @@ def test_native_folders_expose_upstream_ids(providers):
 # ── resolution ───────────────────────────────────────────────────────────
 
 def test_resolve_without_a_model_gives_the_profile_default(providers):
-    assert providers["trae"].resolve("")[0] == "DeepSeek-V4.1-Flash"
+    assert providers["trae"].resolve("")[0] == "DeepSeek-V4.1-Flash-1017"
     assert providers["opencode"].resolve("")[0] == "deepseek-v4.1-flash"
 
 
 def test_model_names_match_case_insensitively_but_keep_vendor_spelling():
-    """Trae's registry says `DeepSeek-V4.1-Flash`; a user typing lowercase still
+    """Trae's registry says `DeepSeek-V4.1-Flash-1017`; a user typing lowercase still
     gets that exact string back, because normalising it would 404 upstream."""
-    rc, out, _ = run("resolve", "trae", "deepseek-v4.1-flash")
+    rc, out, _ = run("resolve", "trae", "deepseek-v4.1-flash-1017")
     assert rc == 0
-    assert kv(out)["MODEL"] == "DeepSeek-V4.1-Flash"
+    assert kv(out)["MODEL"] == "DeepSeek-V4.1-Flash-1017"
 
 
 def test_bridged_models_get_the_1m_marker_only_when_the_window_is_1m():
@@ -194,16 +194,16 @@ def test_native_models_get_the_1m_marker_only_with_long_context():
     assert kv(out)["MODEL"] == "ark-code-latest"
     assert "[1m]" not in kv(out)["MODEL"]
 
-    rc, out, _ = run("resolve", "trae", "DeepSeek-V4.1-Flash")
+    rc, out, _ = run("resolve", "trae", "DeepSeek-V4.1-Flash-1017")
     assert rc == 0
-    assert kv(out)["MODEL"] == "DeepSeek-V4.1-Flash"
+    assert kv(out)["MODEL"] == "DeepSeek-V4.1-Flash-1017"
     assert "[1m]" not in kv(out)["MODEL"]
 
 
 def test_resolve_reports_the_real_context_window():
     """CLAUDE_CODE_MAX_CONTEXT_TOKENS is per-profile, so switching to a smaller
     model must not leave the old window advertised."""
-    _, out, _ = run("resolve", "trae", "DeepSeek-V4.1-Flash")
+    _, out, _ = run("resolve", "trae", "DeepSeek-V4.1-Flash-1017")
     assert kv(out)["CTX"] == "1000000"  # the verified window
     _, out, _ = run("resolve", "opencode", "deepseek-v4.1-flash")
     assert kv(out)["CTX"] == "1000000"  # a different window from the row above
@@ -218,7 +218,7 @@ def test_unknown_model_is_rejected_and_shows_the_options(providers):
     rc, out, err = run("resolve", "trae", "no-such-model")
     assert rc == 1
     assert "is not a trae model" in err
-    assert "DeepSeek-V4.1-Flash" in out  # the listing comes with the error
+    assert "DeepSeek-V4.1-Flash-1017" in out  # the listing comes with the error
 
 
 def test_unknown_provider_is_rejected():
@@ -231,7 +231,7 @@ def test_a_model_is_not_resolvable_from_the_wrong_folder(providers):
     """Guard against cross-provider slips: another provider's id does not
     belong to opencode.
 
-    Trae is no use as the example — its `DeepSeek-V4.1-Flash` and opencode's
+    Trae is no use as the example — its `DeepSeek-V4.1-Flash-1017` and opencode's
     selectable `deepseek-v4.1-flash` are the same model and match
     case-insensitively on purpose. The ids below belong to vendors whose
     models opencode does not serve.

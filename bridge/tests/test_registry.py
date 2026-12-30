@@ -418,7 +418,7 @@ def test_native_profile_sends_the_upstream_model_id_not_the_alias():
     doc, profiles = _load()
     models, providers = render_config.index_models(doc)
     # trae has an alias whose name differs from the upstream id
-    assert profiles["aliases"]["trae-deepseek-v4.1-flash"]["model"] == "DeepSeek-V4.1-Flash"
+    assert profiles["aliases"]["trae-deepseek-v4.1-flash"]["model"] == "DeepSeek-V4.1-Flash-1017"
     rendered = render_config.render_profile(
         "trae",
         profiles["profiles"]["trae"],
@@ -658,7 +658,7 @@ def test_omp_renders_but_stays_out_of_the_default_groups():
     assert profiles["aliases"]["omp-deepseek-v4.1-flash"]["provider"] == "omp"
 
     clamp = render_config.render_clamp(models, providers, profiles)
-    # Trae DeepSeek-V4.1-Flash (the group fallback after MiMo was dropped
+    # Trae DeepSeek-V4.1-Flash-1017 (the group fallback after MiMo was dropped
     # for timing out) carries a 32k output cap, which sets the safe clamp.
     assert clamp["main"] == 32000
     assert clamp["pro"] == 32000
@@ -787,7 +787,7 @@ def _media_rules():
 def test_media_rules_leave_self_parsing_trae_pixels_intact():
     """Trae's adapter pre-parses images for its text-only tier via GLM.
 
-    The registry still records DeepSeek-V4.1-Flash as text-only, but the
+    The registry still records DeepSeek-V4.1-Flash-1017 as text-only, but the
     watchdog must not replace the image with "[image]" before trae_bridge gets
     to run its glm-5.3-flash parser. Removing the vision_bridges declaration
     brings the registry-derived downgrade rule back.

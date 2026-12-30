@@ -337,35 +337,30 @@ PROVIDERS = {
         "endpoint_kind": "anthropic",
         "auth_env": "TRAECLI_PERSONAL_ACCESS_TOKEN",
 
-        # DeepSeek-V4.1-Flash stays the default tier; the two Doubao rungs
-        # and glm-5.3-flash (restored 2026-12-28 as the second link in every
-        # group: multimodal, 32k output) are the extras we keep selectable.
-        # Every other family the catalogue lists is still excluded, so a
-        # slot cannot drift onto a model this account was not meant to
-        # spend on.
+        # Curated set against Trae's live catalogue (2026-12-30): DeepSeek
+        # renamed its row to ...-1017; the old Doubao-Seed-2.1-pro/Evolving
+        # rows vanished and Doubao_1_6 (display Doubao-Seed-Code) is the
+        # remaining Doubao vision rung. glm-5.3-flash stays the 32k vision
+        # model and image parser; glm-5.3-flashx is the fast 16k vision rung
+        # restored at the owner's request. MiMo was dropped after repeated
+        # 30s timeouts.
         "only_models": [
-            "DeepSeek-V4.1-Flash",
-            "Doubao-Seed-2.1-pro",
-            "Doubao-Seed-Evolving",
+            "DeepSeek-V4.1-Flash-1017",
+            "Doubao_1_6",
             "glm-5.3-flash",
-            "mimo-v2.6-pro",
+            "glm-5.3-flashx",
         ],
         "catalogue_command": ["trae_bridge.py", "--list-models-json"],
         # Everything the Trae catalogue publishes (ctx / max_output / vision)
-        # is taken automatically. The one exception is the model that was
-        # needle-probed: 333k / 555k / 888k all retrieved a code placed at the
-        # very end of the context, while 1.25M returned an empty 200. That
-        # measured 1M wins over the catalogue's 168k for this model only;
-        # every other model keeps the catalogue value until it is probed.
+        # is taken automatically. The exceptions are the models that were
+        # needle-probed — the catalogue's prompt_max_tokens is a per-request
+        # cap, not the window.
         "ctx_measured": {
-            "DeepSeek-V4.1-Flash": 1000000,
-            # 570k passed, 580k failed (needle-in-a-haystack, 2026-11-13).
-            "Doubao-Seed-2.1-pro": 570000,
-            # Official MiMo-V2.6-Pro window is 1048576; Trae's catalogue
-            # only reports prompt_max_tokens 168000 (2026-12-28).
-            "mimo-v2.6-pro": 1048576,
+            "DeepSeek-V4.1-Flash-1017": 1000000,
             # GLM-5.3-Flash official window 1M (catalogue prompt_max 168k).
             "glm-5.3-flash": 1000000,
+            # FlashX family needle-probed at 1.05M; catalogue prompt cap 184k.
+            "glm-5.3-flashx": 1050000,
         },
         "max_output_default": None,
     },

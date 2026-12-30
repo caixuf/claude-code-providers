@@ -129,26 +129,27 @@ profiles:
   # endpoint is the local adapter, not Trae itself — the adapter replays Trae's
   # private `llm_raw_chat` RPC using the PAT TraeCLI already stores on disk.
   #
-  # The default/sonnet tier is DeepSeek-V4.1-Flash, which is TEXT-ONLY.
-  # When an image reaches that tier the Trae adapter automatically has
-  # glm-5.3-flash describe it, replaces the image block with the description,
-  # and continues on DeepSeek; descriptions are cached per image hash.
-  # glm-5.3-flash and the Doubao rungs stay selectable for direct vision use,
-  # but hold no tier, so a Claude Code slot cannot drift onto them.
+  # The default/sonnet tier is DeepSeek-V4.1-Flash-1017 (Trae's renamed
+  # DeepSeek row), which is TEXT-ONLY. When an image reaches that tier the
+  # Trae adapter automatically has glm-5.3-flash describe it, replaces the
+  # image block with the description, and continues on DeepSeek; descriptions
+  # are cached per image hash. glm-5.3-flashx / glm-5.3-flash / Doubao_1_6
+  # stay selectable for direct vision use, but hold no tier, so a Claude
+  # Code slot cannot drift onto them.
   # Names are registry names (Trae `config_name`), which is what the adapter
   # matches against the live catalogue.
   trae:
     provider: trae
     native: true
     primary_tier: sonnet
-    # One model on every tier: DeepSeek-V4.1-Flash. The vision-capable extras
-    # stay out of the tier map on purpose.
+    # One model on every tier: DeepSeek-V4.1-Flash-1017. The vision-capable
+    # extras stay out of the tier map on purpose.
     tiers:
-      default: {model: DeepSeek-V4.1-Flash}
-      opus:    {model: DeepSeek-V4.1-Flash}
-      fable:   {model: DeepSeek-V4.1-Flash}
-      sonnet:  {model: DeepSeek-V4.1-Flash}
-      haiku:   {model: DeepSeek-V4.1-Flash}
+      default: {model: DeepSeek-V4.1-Flash-1017}
+      opus:    {model: DeepSeek-V4.1-Flash-1017}
+      fable:   {model: DeepSeek-V4.1-Flash-1017}
+      sonnet:  {model: DeepSeek-V4.1-Flash-1017}
+      haiku:   {model: DeepSeek-V4.1-Flash-1017}
 
   # ── Volcano Ark Agent Plan (ark.cn-beijing.volces.com) ────────────────
   # Anthropic-compatible at /api/plan; the OpenAI-compatible sibling is
@@ -350,10 +351,10 @@ aliases:
 
   # Trae: the model id on the right is the registry name (Trae's `config_name`),
   # which is also what the adapter matches against its live catalogue.
-  trae-deepseek-v4.1-flash:             {provider: trae, model: DeepSeek-V4.1-Flash}
-  # Restored as the second link in every group (multimodal, 32k output).
+  trae-deepseek-v4.1-flash:             {provider: trae, model: DeepSeek-V4.1-Flash-1017}
+  # Vision options: glm-5.3-flash (32k, image parser) and the fast flashx.
   trae-glm-5.3-flash:                   {provider: trae, model: glm-5.3-flash}
-  trae-mimo-v2.6-pro:                   {provider: trae, model: mimo-v2.6-pro}
+  trae-glm-5.3-flashx:                  {provider: trae, model: glm-5.3-flashx}
   # Extras are selectable on their own and can also serve any group.
   # Ark: use the standard DeepSeek V4.1 Flash (the published -1214 row), not
   # the economy variant. The alias name keeps the shorter spelling — it is
@@ -446,7 +447,7 @@ groups:
   main:
     # Ember first (owner test). Ark moved to the end while its monthly
     # quota answers 429 (2026-12-30), so healthy fallbacks answer without
-    # a dead hop. Trae DeepSeek-V4.1-Flash leads the fallback; MiMo was
+    # a dead hop. Trae DeepSeek-V4.1-Flash-1017 leads the fallback; MiMo was
     # dropped from groups on 2026-12-30 after a 30s timeout probe. Its 32k
     # output sets the group clamp.
     members:
@@ -459,9 +460,9 @@ groups:
     - DeepSeek-Flash
     - ark-deepseek-v4.1-flash
   pro:
-    # Frontdesk slot: Ember is the reception model now; Trae DeepSeek-V4.1-Flash,
-    # Dell, Bailian, Aiweber Sonnet and MiniMax follow. Ark is last while
-    # its monthly quota answers 429 (2026-12-30).
+    # Frontdesk slot: Ember is the reception model now; Trae
+    # DeepSeek-V4.1-Flash-1017, Dell, Bailian, Aiweber Sonnet and MiniMax
+    # follow. Ark is last while its monthly quota answers 429 (2026-12-30).
     members:
     - opencode-muse-ember-1.1
     fallback:

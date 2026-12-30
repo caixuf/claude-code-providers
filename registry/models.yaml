@@ -167,7 +167,10 @@ providers:
     endpoint_kind: anthropic
     auth_env: TRAECLI_PERSONAL_ACCESS_TOKEN
     models:
-      - name: DeepSeek-V4.1-Flash
+      # Trae renamed its DeepSeek row to ...-1017 on 2026-12-30; the old id
+      # is gone from the live catalogue. 1M is the previous needle-probed
+      # window for the same model; max_output stays the catalogue 32000.
+      - name: DeepSeek-V4.1-Flash-1017
         ctx: 1000000
         max_output: 32000
         vision: false
@@ -175,15 +178,10 @@ providers:
         endpoint_kind: anthropic
         aliases: []
         tiers: []
-      - name: Doubao-Seed-2.1-pro
-        ctx: 570000
-        max_output: 16000
-        vision: true
-        system_array: null
-        endpoint_kind: anthropic
-        aliases: []
-        tiers: []
-      - name: Doubao-Seed-Evolving
+      # The old Doubao-Seed-2.1-pro / Doubao-Seed-Evolving rows vanished
+      # from Trae's live catalogue; the remaining vision rung is Doubao_1_6
+      # (client display name "Doubao-Seed-Code"), 184k / 16k multimodal.
+      - name: Doubao_1_6
         ctx: 184000
         max_output: 16000
         vision: true
@@ -191,11 +189,9 @@ providers:
         endpoint_kind: anthropic
         aliases: []
         tiers: []
-      # Restored 2026-12-28 as a selectable multimodal Trae rung; the
-      # catalogue's prompt_max_tokens is 168000 (a per-request cap, not
-      # the model window). GLM-5.3-Flash's official window is 1,000,000
-      # (same family as the 1.05M-probed FlashX/5.4 rows); max_output
-      # stays the catalogue 32000.
+      # Multimodal, 32k output; official 1M window (catalogue prompt_max
+      # 168k is a per-request cap). Also the image parser used by
+      # trae_bridge when a text-only model receives an image.
       - name: glm-5.3-flash
         ctx: 1000000
         max_output: 32000
@@ -204,17 +200,10 @@ providers:
         endpoint_kind: anthropic
         aliases: []
         tiers: []
-      # Added 2026-12-28 from the live Trae catalogue: multimodal and the
-      # fastest vision-capable rung there (ccp_probe quick TTFT 946ms).
-      # 2026-12-30 re-probe: 30s timeout; removed from routing groups and
-      # left selectable only.
-      # The Trae catalogue's prompt_max_tokens is 168000 (a per-request
-      # prompt cap, same trap as the 184k rows), but the model's official
-      # window is 1,048,576 (MiMo-V2.6-Pro catalogue); registered at 1M so
-      # the group chain keeps its 1M window. max_output stays the
-      # catalogue's 16000 (not probed for long generation).
-      - name: mimo-v2.6-pro
-        ctx: 1048576
+      # GLM-5.3-FlashX: fast multimodal rung (catalogue prompt cap 184k; the
+      # family was needle-probed at 1.05M). 16k output.
+      - name: glm-5.3-flashx
+        ctx: 1050000
         max_output: 16000
         vision: true
         system_array: null
