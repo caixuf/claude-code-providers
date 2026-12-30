@@ -218,7 +218,7 @@ CCP.charts = {
     // X time ticks (first, mid, last)
     [0, Math.floor((coords.length - 1) / 2), coords.length - 1].forEach((idx) => {
       const c = coords[idx];
-      const lbl = (c.item.ts || "").slice(11, 19) || `#${idx + 1}`;
+      const lbl = CCP.fmtClock(c.item.ts) || `#${idx + 1}`;
       parts.push(`<text x="${c.x.toFixed(1)}" y="${H - 10}" text-anchor="${idx === 0 ? "start" : (idx === coords.length - 1 ? "end" : "middle")}" fill="#78849a" font-size="11" font-family="var(--font-mono)">${CCP.esc(lbl)}</text>`);
     });
 
@@ -262,7 +262,7 @@ CCP.charts = {
         if (!tooltipEl) return;
         const route = d.upstream_model ? `${d.model} → ${d.upstream_model}` : d.model;
         tooltipEl.innerHTML = `
-          <div class="tt-h">${CCP.esc((d.ts || "").slice(11, 19))} · ${CCP.esc(d.source || "unknown")}</div>
+          <div class="tt-h">${CCP.esc(CCP.fmtClock(d.ts) || "")} · ${CCP.esc(d.source || "unknown")}</div>
           <div class="tt-r" style="color:#fff"><span>${CCP.esc(route)}</span></div>
           <div class="tt-r"><span style="color:#38bdf8">TPS</span><span class="mono">${d.tps != null ? d.tps.toFixed(1) + "/s" : "—"}</span></div>
           <div class="tt-r"><span style="color:#2dd4bf">TTFT</span><span class="mono">${CCP.fmtMs(d.ttft_ms)}</span></div>

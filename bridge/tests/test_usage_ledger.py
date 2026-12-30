@@ -18,6 +18,7 @@ from usage_ledger import (
     infer_provider,
     normalize_record,
     read_ledger,
+    shanghai_day,
     stats_summary,
     usage_from_obj,
 )
@@ -179,6 +180,12 @@ def test_corrupt_line_is_skipped(tmp_path):
     p = tmp_path / "usage.jsonl"
     p.write_text('{"ts":"2026-10-24T00:00:00+00:00","total":5}\nnot json\n\n')
     assert len(read_ledger(p)) == 1
+
+
+def test_shanghai_day_buckets_utc_boundary():
+    # 16:00 UTC is midnight in Shanghai (UTC+8): the date rolls over there.
+    assert shanghai_day("2026-12-29T15:59:59+00:00") == "2026-12-29"
+    assert shanghai_day("2026-12-29T16:00:00+00:00") == "2026-12-30"
 
 
 def test_aggregate_by_day_and_model(tmp_path):

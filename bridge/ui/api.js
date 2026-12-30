@@ -30,6 +30,29 @@ CCP.fmtCtx = (v) => {
   return v >= 1000000 ? (v / 1000000).toFixed(1) + "M" : Math.round(v / 1000) + "K";
 };
 
+// Ledger timestamps are ISO UTC; all web UI times are displayed in Shanghai
+// time (UTC+8, no DST). Manual offset keeps this independent of browser TZ.
+CCP.pad2 = (n) => String(n).padStart(2, "0");
+CCP.toShanghai = (ts) => {
+  const d = new Date(ts);
+  if (Number.isNaN(d.getTime())) return null;
+  return new Date(d.getTime() + 8 * 3600 * 1000);
+};
+CCP.fmtClock = (ts) => {
+  const d = CCP.toShanghai(ts);
+  if (!d) return "";
+  return `${CCP.pad2(d.getUTCHours())}:${CCP.pad2(d.getUTCMinutes())}:${CCP.pad2(d.getUTCSeconds())}`;
+};
+CCP.fmtDateTime = (ts) => {
+  const d = CCP.toShanghai(ts);
+  if (!d) return "";
+  return `${d.getUTCFullYear()}-${CCP.pad2(d.getUTCMonth() + 1)}-${CCP.pad2(d.getUTCDate())} ${CCP.fmtClock(ts)}`;
+};
+CCP.fmtShortDateTime = (ts) => {
+  const s = CCP.fmtDateTime(ts);
+  return s ? s.slice(5) : "";
+};
+
 CCP.api = {
   async get(path, params = {}) {
     const qs = new URLSearchParams();

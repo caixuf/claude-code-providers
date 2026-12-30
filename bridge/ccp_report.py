@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """ccp_report.py — Daily / Weekly / Monthly quality & speed report.
 
-Compares a target UTC period against its baseline:
+Compares a target Shanghai-time (UTC+8) period against its baseline:
   * day   (YYYY-MM-DD) vs preceding 7-day window
   * week  (YYYY-Www)   vs preceding ISO week
   * month (YYYY-MM)    vs preceding calendar month
@@ -25,12 +25,14 @@ BRIDGE_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(BRIDGE_DIR))
 
 from usage_ledger import (  # noqa: E402
+    SHANGHAI_TZ,
     aggregate,
     filter_records,
     is_error_record,
     load_provider_map,
     normalize_record,
     read_ledger,
+    shanghai_day,
     sort_keys,
     stats_summary,
 )
@@ -90,7 +92,7 @@ def _month_bounds(year: int, month: int) -> tuple[date, date]:
 def _resolve_period(period: str, key: str | None) -> tuple[str, str, str, str, str, str]:
     """Return (norm_period, cur_key, cur_start, cur_end, base_start, base_end)."""
     p = period if period in ("day", "week", "month") else "day"
-    today = datetime.now(timezone.utc).date()
+    today = datetime.now(SHANGHAI_TZ).date()
 
     if p == "day":
         try:
@@ -128,8 +130,8 @@ def _resolve_period(period: str, key: str | None) -> tuple[str, str, str, str, s
 
 
 def _period_key_of(ts: str, period: str) -> str:
-    dstr = (ts or "")[:10]
-    if len(dstr) < 10:
+    dstr = shanghai_day(ts)
+    if len(dstr) < 10 or dstr == "unknown":
         return ""
     if period == "day":
         return dstr
@@ -158,8 +160,8 @@ def build_period_report(
         exclude_probes=exclude_probes,
     )
 
-    cur_recs = [r for r in all_norm if cur_start <= (r.get("ts") or "")[:10] <= cur_end]
-    base_recs = [r for r in all_norm if base_start <= (r.get("ts") or "")[:10] <= base_end]
+    cur_recs = [r for r in all_norm if cur_start <= shanghai_day(r.get("ts") or "") <= cur_end]
+    base_recs = [r for r in all_norm if base_start <= shanghai_day(r.get("ts") or "") <= base_end]
 
     cur_summary = stats_summary(cur_recs, pmap)
     base_summary = stats_summary(base_recs, pmap)
@@ -262,7 +264,7 @@ def build_period_report(
 
     # Separate Trae adapter ledger (never double-counted with :4000).
     trae_raw = read_ledger(trae_ledger_path)
-    trae_cur = [r for r in trae_raw if cur_start <= (r.get("ts") or "")[:10] <= cur_end]
+    trae_cur = [r for r in trae_raw if cur_start <= shanghai_day(r.get("ts") or "") <= cur_end]
     trae_summary = stats_summary(trae_cur, pmap) if trae_cur else None
 
     by_source = aggregate(cur_recs, "source", pmap)
@@ -320,7 +322,7 @@ def render_markdown(rep: dict[str, Any]) -> str:
     title = rep.get("title") or _PERIOD_TITLES.get(rep.get("period", "day"), "质量报告")
     ttft = s["latency"].get("ttft_ms") or {}
     lines = [
-        f"# ccp {title} · {rep.get('key') or rep.get('day')} (UTC)",
+        f"# ccp {title} · {rep.get('key') or rep.get('day')} (UTC+8 上海)",
         "",
         f"- 周期：`{rep.get('window')}` | 基线：`{rep['baseline_window']}` | 过滤探针：`{rep['exclude_probes']}`",
         f"- 状态：**{rep['grade']}** | 请求：**{s['requests']}** | 成功率：**{rep['ok_rate_pct']:.2f}%** | Fallback 率：**{rep['fallback_rate_pct']:.2f}%**",
@@ -350,8 +352,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--trae-path", default=str(DEFAULT_TRAE_LEDGER), help="Trae adapter ledger path")
     p.add_argument("--period", choices=("day", "week", "month"), default="day")
     p.add_argument("--key", default=None, help="target period key (YYYY-MM-DD, YYYY-Www, YYYY-MM)")
-    p.add_argument("--day", default=None, help="UTC date YYYY-MM-DD")
-    p.add_argument("--yesterday", action="store_true", help="report yesterday (UTC)")
+    p.add_argument("--day", default=None, help="Shanghai date YYYY-MM-DD (UTC+8)")
+    p.add_argument("--yesterday", action="store_true", help="report yesterday (Shanghai time)")
     p.add_argument("--week", nargs="?", const="", default=None, help="weekly report (optional YYYY-Www)")
     p.add_argument("--month", nargs="?", const="", default=None, help="monthly report (optional YYYY-MM)")
     p.add_argument("--include-probes", action="store_true", help="include ccp-ping probe traffic")
@@ -369,7 +371,7 @@ def main(argv: list[str] | None = None) -> int:
         key = args.month or None
     elif args.yesterday:
         period = "day"
-        key = (datetime.now(timezone.utc).date() - timedelta(days=1)).isoformat()
+        key = (datetime.now(SHANGHAI_TZ).date() - timedelta(days=1)).isoformat()
 
     rep = build_period_report(
         args.path,

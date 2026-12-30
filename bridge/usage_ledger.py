@@ -25,8 +25,13 @@ import json
 import os
 import re
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
+
+# ccp web/CLI reports use Shanghai local time (UTC+8; China has no DST).
+# Ledger timestamps themselves stay ISO-8601 UTC; conversion happens only when
+# bucketing days / formatting the UI.
+SHANGHAI_TZ = timezone(timedelta(hours=8), "CST")
 
 _SOURCE_SLUG_RE = re.compile(r"[^a-zA-Z0-9._:/-]+")
 
@@ -758,9 +763,29 @@ def read_ledger(path: str | Path) -> list[dict]:
     return out
 
 
+def to_shanghai(ts: str) -> datetime | None:
+    """Parse a ledger timestamp (ISO UTC) into Asia/Shanghai local time."""
+    if not isinstance(ts, str) or not ts.strip():
+        return None
+    try:
+        dt = datetime.fromisoformat(ts.strip().replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(SHANGHAI_TZ)
+
+
+def shanghai_day(ts: str) -> str:
+    """YYYY-MM-DD of a timestamp in Shanghai local time."""
+    dt = to_shanghai(ts)
+    if dt is not None:
+        return dt.date().isoformat()
+    return ts[:10] if isinstance(ts, str) and len(ts) >= 10 else "unknown"
+
+
 def _day_of(rec: dict) -> str:
-    ts = rec.get("ts") or ""
-    return ts[:10] if len(ts) >= 10 else "unknown"
+    return shanghai_day(rec.get("ts") or "")
 
 
 @dataclass

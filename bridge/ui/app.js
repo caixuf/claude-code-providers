@@ -132,7 +132,7 @@
     $("lrTtft").textContent = latest?.ttft_ms != null ? fmtMs(latest.ttft_ms) : (pulse.ttft_median != null ? fmtMs(pulse.ttft_median) : "—");
     $("lrTotal").textContent = latest?.total_ms != null ? fmtMs(latest.total_ms) : "—";
     $("lrModel").textContent = latest ? (latest.upstream_model || latest.model) : "—";
-    $("livePulseSub").textContent = `最近 ${pulse.count || 0} 次真实请求 · p50 TPS ${pulse.tps_median ?? "—"}/s · TTFT p50 ${fmtMs(pulse.ttft_median)} · 悬停查看详情`;
+    $("livePulseSub").textContent = `最近 ${pulse.count || 0} 次真实请求 · p50 TPS ${pulse.tps_median ?? "—"}/s · TTFT p50 ${fmtMs(pulse.ttft_median)} · 悬停查看详情 · 上海时间 (UTC+8)`;
 
     const isDaily = state.liveMetric === "daily";
     $("liveSplineChart").style.display = isDaily ? "none" : "block";
@@ -1142,7 +1142,7 @@
       const rep = await api.report(period, key, false);
       state.report = rep;
       $("reportTitle").textContent = rep.title || "质量报告";
-      $("reportSub").textContent = `周期 ${rep.window}（UTC）· 对比基线 ${rep.baseline_window} · 默认过滤探针 ccp-ping`;
+      $("reportSub").textContent = `周期 ${rep.window}（上海 UTC+8）· 对比基线 ${rep.baseline_window} · 默认过滤探针 ccp-ping`;
       const sel = $("reportDaySelect");
       const cur = rep.key || rep.day;
       const keys = Array.from(new Set([cur, ...(rep.available_keys || rep.available_days || [])]));
@@ -1208,7 +1208,7 @@
     if (!rep) return;
     const s = rep.summary || {};
     const lines = [
-      `# ccp ${rep.title || "质量报告"} · ${rep.key || rep.day} (UTC)`,
+      `# ccp ${rep.title || "质量报告"} · ${rep.key || rep.day} (上海 UTC+8)`,
       `- 周期：${rep.window} | 基线：${rep.baseline_window}`,
       `- 状态：${rep.grade} | 请求：${s.requests} | 成功率：${rep.ok_rate_pct}% | Fallback：${rep.fallback_rate_pct}%`,
       `- Token：Fresh ${fmtTok(s.input_tokens)} / Cache ${fmtTok(s.cache_read_input_tokens)} (${s.cache_hit_pct}%) / Out ${fmtTok(s.output_tokens)}`,
@@ -1239,7 +1239,7 @@
             const fb = r.attempted_fallbacks > 0 ? `<span class="tag-pill warn" style="margin-left:6px">fb:${r.attempted_fallbacks}</span>` : "";
             return `
               <div class="log-row" data-i="${i}">
-                <div class="mono" style="color:var(--text-3)">${esc((r.ts || "").slice(5, 19).replace("T", " "))}</div>
+                <div class="mono" style="color:var(--text-3)">${esc(CCP.fmtShortDateTime(r.ts) || r.ts || "")}</div>
                 <div class="ellipsis">${sourceBadge(r.source)}</div>
                 <div>${r.provider ? `<span class="tag-pill">${esc(r.provider)}</span>` : "—"}</div>
                 <div class="mono ellipsis" style="color:#fff">${esc(r.requested_model || r.model)}${fb}</div>
@@ -1311,7 +1311,7 @@
     $("drawerTitle").textContent = "请求详情";
     $("drawerBody").innerHTML = `
       <div class="kv">
-        <div class="k">时间 (UTC)</div><div class="v mono">${esc(r.ts)}</div>
+        <div class="k">时间 (上海 UTC+8)</div><div class="v mono">${esc(CCP.fmtDateTime(r.ts) || r.ts)}</div>
         <div class="k">调用源</div><div class="v">${sourceBadge(r.source)}</div>
         <div class="k">协议端点</div><div class="v mono">${esc(r.endpoint || "—")}</div>
         <div class="k">来源 IP</div><div class="v mono">${esc(r.client_ip || "—")}</div>

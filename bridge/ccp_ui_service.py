@@ -29,6 +29,7 @@ CORE_PORTS = (4000, 4001, 4100)
 sys.path.insert(0, str(BRIDGE_DIR))
 
 from usage_ledger import (  # noqa: E402
+    SHANGHAI_TZ,
     aggregate,
     decode_tps,
     effective_decode_tps,
@@ -37,6 +38,7 @@ from usage_ledger import (  # noqa: E402
     load_provider_map,
     normalize_record,
     read_ledger,
+    shanghai_day,
     sort_keys,
     stats_summary,
 )
@@ -83,8 +85,8 @@ def filter_days(records: list[dict], days_param: str) -> list[dict]:
         days = max(1, int(days_param))
     except ValueError:
         days = 7
-    cutoff = (datetime.now(timezone.utc) - timedelta(days=days - 1)).date().isoformat()
-    return [r for r in records if (r.get("ts") or "")[:10] >= cutoff]
+    cutoff = (datetime.now(SHANGHAI_TZ) - timedelta(days=days - 1)).date().isoformat()
+    return [r for r in records if shanghai_day(r.get("ts") or "") >= cutoff]
 
 
 def port_open(port: int, host: str = "127.0.0.1", timeout: float = 0.25) -> bool:
