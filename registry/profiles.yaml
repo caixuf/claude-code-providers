@@ -449,7 +449,7 @@ groups:
     members:
     - opencode-muse-ember-1.1
     fallback:
-    - trae-deepseek-v4.1-flash
+    - trae-kimi-k3.2-flash
     - dell-glm-5.3-flash
     - bailian-deepseek-v4.1-flash
     - claude-sonnet-5-5
@@ -457,12 +457,12 @@ groups:
     - ark-deepseek-v4.1-flash
   pro:
     # Frontdesk slot: Ember is the reception model now; Trae
-    # DeepSeek-V4.1-Flash-1214, Dell, Bailian, Aiweber Sonnet and MiniMax
+    # kimi-k3.2-flash, Dell, Bailian, Aiweber Sonnet and MiniMax
     # follow. Ark is last while its monthly quota answers 429 (2026-12-30).
     members:
     - opencode-muse-ember-1.1
     fallback:
-    - trae-deepseek-v4.1-flash
+    - trae-kimi-k3.2-flash
     - dell-glm-5.3-flash
     - bailian-deepseek-v4.1-flash
     - claude-sonnet-5-5
@@ -480,7 +480,7 @@ groups:
     - bailian-qwen3.8-flash
     fallback:
     - bailian-deepseek-v4.1-flash
-    - trae-deepseek-v4.1-flash
+    - trae-kimi-k3.2-flash
     - dell-glm-5.3-flash
     - claude-sonnet-5-5
     - opencode-muse-ember-1.1

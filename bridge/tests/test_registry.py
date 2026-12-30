@@ -1006,7 +1006,7 @@ def test_main_and_flash_lead_with_ark_then_trae_glm():
     expected = {
         "members": ["opencode-muse-ember-1.1"],
         "fallback": [
-            "trae-deepseek-v4.1-flash",
+            "trae-kimi-k3.2-flash",
             "dell-glm-5.3-flash",
             "bailian-deepseek-v4.1-flash",
             "claude-sonnet-5-5",
@@ -1022,7 +1022,7 @@ def test_main_and_flash_lead_with_ark_then_trae_glm():
         "members": ["bailian-qwen3.8-flash"],
         "fallback": [
             "bailian-deepseek-v4.1-flash",
-            "trae-deepseek-v4.1-flash",
+            "trae-kimi-k3.2-flash",
             "dell-glm-5.3-flash",
             "claude-sonnet-5-5",
             "opencode-muse-ember-1.1",
@@ -1044,7 +1044,7 @@ def test_pro_group_leads_with_ark_then_trae_glm_aiweber_opencode_minimax():
     pro = profiles["groups"]["pro"]
     assert pro["members"] == ["opencode-muse-ember-1.1"]
     assert pro["fallback"] == [
-        "trae-deepseek-v4.1-flash",
+        "trae-kimi-k3.2-flash",
         "dell-glm-5.3-flash",
         "bailian-deepseek-v4.1-flash",
         "claude-sonnet-5-5",
