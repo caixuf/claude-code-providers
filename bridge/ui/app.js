@@ -10,6 +10,11 @@
     ledgerGroupKey: "by_model",
     provFilter: "installed",
     reportPeriod: "day",
+    liveMetric: "tps",
+    liveAuto: true,
+    rankSort: "score",
+    liveData: null,
+    liveTimer: null,
     excludeProbes: false,
     sourceFilter: "",
     overview: null,
@@ -69,11 +74,112 @@
       if ((save7 || days === "7") && !state.sourceFilter) state.overview7 = data;
       if (days === state.days) state.overview = data;
       renderHero();
-      charts.stackedDailyBars("cockpitChart", (state.overview || data).by_day || [], $("chartTooltip"));
+      if (state.liveMetric === "daily") {
+        charts.stackedDailyBars("cockpitChart", (state.overview || data).by_day || [], $("chartTooltip"));
+      }
       renderLedger(state.overview || data);
     } catch (e) {
       showToast("加载账本失败：" + esc(e.message), "err");
     }
+  }
+
+  async function loadLive() {
+    try {
+      const data = await api.live(state.days, 48, state.excludeProbes);
+      state.liveData = data;
+      renderLive(data);
+    } catch (_) {
+      // Quiet retry on transient polling hiccup
+    }
+  }
+
+  function renderLive(data) {
+    if (!data) return;
+    const latest = data.latest;
+    const pulse = data.pulse || {};
+    $("lrTps").textContent = latest?.tps != null ? `${latest.tps.toFixed(1)}/s` : (pulse.tps_median != null ? `${pulse.tps_median.toFixed(1)}/s` : "—");
+    $("lrPeak").textContent = pulse.tps_peak != null ? `${pulse.tps_peak.toFixed(1)}/s` : "—";
+    $("lrTtft").textContent = latest?.ttft_ms != null ? fmtMs(latest.ttft_ms) : (pulse.ttft_median != null ? fmtMs(pulse.ttft_median) : "—");
+    $("lrTotal").textContent = latest?.total_ms != null ? fmtMs(latest.total_ms) : "—";
+    $("lrModel").textContent = latest ? (latest.upstream_model || latest.model) : "—";
+    $("livePulseSub").textContent = `最近 ${pulse.count || 0} 次真实请求 · p50 TPS ${pulse.tps_median ?? "—"}/s · TTFT p50 ${fmtMs(pulse.ttft_median)} · 悬停查看详情`;
+
+    const isDaily = state.liveMetric === "daily";
+    $("liveSplineChart").style.display = isDaily ? "none" : "block";
+    $("cockpitChart").style.display = isDaily ? "block" : "none";
+    $("pulseLegend").style.display = isDaily ? "flex" : "none";
+
+    if (isDaily) {
+      if (state.overview) charts.stackedDailyBars("cockpitChart", state.overview.by_day || [], $("chartTooltip"));
+    } else {
+      charts.liveSpline("liveSplineChart", data.series || [], state.liveMetric, $("chartTooltip"));
+    }
+
+    renderRanking(data.ranking || []);
+  }
+
+  function renderRanking(rows) {
+    const key = state.rankSort;
+    const sorted = [...rows].sort((a, b) => {
+      if (key === "ttft_ms_p50") {
+        const av = a[key] ?? 1e9, bv = b[key] ?? 1e9;
+        return av - bv;
+      }
+      return (b[key] ?? -1) - (a[key] ?? -1);
+    });
+    const head = `
+      <div class="rank-row rank-head">
+        <div>#</div>
+        <div>模型</div>
+        <div>Provider</div>
+        <div>综合评分条</div>
+        <div style="text-align:right">TPS p50</div>
+        <div style="text-align:right">TTFT p50</div>
+        <div style="text-align:right">命中率</div>
+        <div style="text-align:right">Req</div>
+        <div style="text-align:right">Score</div>
+      </div>
+    `;
+    if (!sorted.length) {
+      $("rankList").innerHTML = head + `<div class="empty">当前周期无足够模型数据</div>`;
+      return;
+    }
+    const body = sorted.map((r, i) => {
+      const rank = i + 1;
+      const numCls = rank <= 3 ? `r${rank}` : "";
+      const barCls = rank === 1 ? "r1" : "";
+      return `
+        <div class="rank-row" data-rank-model="${esc(r.model)}">
+          <div class="rank-num ${numCls}">${String(rank).padStart(2, "0")}</div>
+          <div class="mono ellipsis" style="color:#fff;font-weight:600">${esc(r.model)}</div>
+          <div>${r.provider ? `<span class="tag-pill">${esc(r.provider)}</span>` : "—"}</div>
+          <div class="rank-bar ${barCls}"><i style="width:${Math.max(4, Math.min(100, r.score)).toFixed(1)}%"></i></div>
+          <div class="mono" style="text-align:right;color:var(--accent)">${r.decode_tps_p50 != null ? r.decode_tps_p50.toFixed(0) + "/s" : "—"}</div>
+          <div class="mono" style="text-align:right;color:var(--series-cache)">${fmtMs(r.ttft_ms_p50)}</div>
+          <div class="mono" style="text-align:right">${Number(r.cache_hit_pct || 0).toFixed(0)}%</div>
+          <div class="mono" style="text-align:right;color:var(--text-2)">${r.requests}</div>
+          <div class="rank-score">${r.score.toFixed(1)}</div>
+        </div>
+      `;
+    }).join("");
+    $("rankList").innerHTML = head + body;
+    $("rankList").querySelectorAll("[data-rank-model]").forEach((row) => {
+      row.onclick = () => {
+        $("logSearch").value = row.dataset.rankModel;
+        setTab("logs");
+        loadRequests();
+      };
+    });
+  }
+
+  function startLiveLoop() {
+    clearInterval(state.liveTimer);
+    if (!state.liveAuto) return;
+    state.liveTimer = setInterval(() => {
+      if (state.tab === "cockpit" && !document.hidden) {
+        loadLive();
+      }
+    }, 5000);
   }
 
   function renderStatus(data) {
@@ -134,9 +240,6 @@
         : `<span class="bad">doctor 有 ${state.status?.doctor?.issue_count || 1} 项告警</span>`;
       const probeTag = state.excludeProbes ? "（已过滤 ccp-ping）" : "";
       $("heroProse").innerHTML = `近 7 天处理 <strong>${Number(s.requests || 0).toLocaleString()}</strong> 次调用${probeTag}，真实输出 <strong>${fmtTok(s.output_tokens)}</strong>${s.reasoning_tokens ? `（含 ${fmtTok(s.reasoning_tokens)} 推理）` : ""}，桥接中位开销仅 <strong>${lat.overhead_ms ? Math.round(lat.overhead_ms.p50) + "ms" : "—"}</strong>，端到端 p95 ${lat.total_ms ? fmtMs(lat.total_ms.p95) : "—"} · ${docLine}。`;
-      $("pulseNote").textContent = s.recovered
-        ? `真实账本 · 已自动补齐 ${s.recovered} 条 OpenAI extra 计数（原文件未改）`
-        : `真实账本 · 累计 ${Number(o7.ledger_total_records || 0).toLocaleString()} 条`;
       $("footLeft").textContent = `ccp ${state.status?.meta?.git_commit || ""} · /api/v1 · 127.0.0.1 loopback only · 密钥永不上屏`;
       $("footRight").textContent = `ledger ${Number(o7.ledger_total_records || 0).toLocaleString()} rows · bridge (:4000) only`;
     }
@@ -985,13 +1088,35 @@
     if (state.catalog) renderProviderCatalog(state.catalog);
   });
 
-  ["pulseDaysTabs", "ledgerDaysTabs"].forEach((id) => {
+  $("liveMetricTabs").querySelectorAll("button").forEach((b) => b.onclick = () => {
+    state.liveMetric = b.dataset.lm;
+    $("liveMetricTabs").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
+    if (state.liveData) renderLive(state.liveData);
+  });
+
+  $("liveAutoToggle").addEventListener("click", (e) => {
+    e.preventDefault();
+    state.liveAuto = !state.liveAuto;
+    $("liveAutoToggle").classList.toggle("on", state.liveAuto);
+    $("liveAutoToggle").querySelector("input").checked = state.liveAuto;
+    const badge = $("livePulseBadge");
+    badge.classList.toggle("paused", !state.liveAuto);
+    badge.innerHTML = `<i class="live-dot"></i>${state.liveAuto ? "LIVE · 5s" : "PAUSED"}`;
+    startLiveLoop();
+  });
+
+  $("rankSortTabs").querySelectorAll("button").forEach((b) => b.onclick = () => {
+    state.rankSort = b.dataset.rs;
+    $("rankSortTabs").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
+    if (state.liveData) renderRanking(state.liveData.ranking || []);
+  });
+
+  ["ledgerDaysTabs"].forEach((id) => {
     $(id).querySelectorAll("button").forEach((b) => b.onclick = () => {
       state.days = b.dataset.days;
-      ["pulseDaysTabs", "ledgerDaysTabs"].forEach((tid) => {
-        $(tid).querySelectorAll("button").forEach((x) => x.classList.toggle("on", x.dataset.days === state.days));
-      });
+      $(id).querySelectorAll("button").forEach((x) => x.classList.toggle("on", x.dataset.days === state.days));
       loadOverview(state.days);
+      loadLive();
       if (state.tab === "logs") loadRequests();
     });
   });
@@ -1004,4 +1129,6 @@
 
   loadStatus();
   loadOverview("7", true);
+  loadLive();
+  startLiveLoop();
 })();

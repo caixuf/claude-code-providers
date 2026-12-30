@@ -84,19 +84,33 @@
         <div class="section-block">
           <div class="section-head">
             <div>
-              <h2>Token 脉冲</h2>
-              <span class="stage-sub" id="pulseNote">真实账本 · 自动补齐 extra 中的 OpenAI 计数</span>
+              <h2>实时遥测示波 <span class="live-badge" id="livePulseBadge"><i class="live-dot"></i>LIVE · 5s</span></h2>
+              <span class="stage-sub" id="livePulseSub">最近 48 次真实请求 · 悬停查看调用源与上游</span>
             </div>
-            <div class="seg-pills" id="pulseDaysTabs">
-              <button data-days="7" class="on">7d</button>
-              <button data-days="30">30d</button>
-              <button data-days="all">all</button>
+            <div class="controls">
+              <div class="seg-pills" id="liveMetricTabs">
+                <button data-lm="tps" class="on">TPS</button>
+                <button data-lm="ttft_ms">TTFT</button>
+                <button data-lm="total_ms">总延迟</button>
+                <button data-lm="daily">Token 脉冲</button>
+              </div>
+              <label class="toggle-chip on" id="liveAutoToggle"><input type="checkbox" checked />自动</label>
             </div>
           </div>
-          <div class="chart-area">
-            <svg class="chart-svg" id="cockpitChart" viewBox="0 0 720 260" preserveAspectRatio="none"></svg>
+
+          <div class="live-readout" id="liveReadout">
+            <div><span class="k">最新 TPS</span><span class="v mono" style="color:var(--accent)" id="lrTps">—</span></div>
+            <div><span class="k">峰值 TPS</span><span class="v mono" id="lrPeak">—</span></div>
+            <div><span class="k">最新 TTFT</span><span class="v mono" style="color:var(--series-cache)" id="lrTtft">—</span></div>
+            <div><span class="k">最新端到端</span><span class="v mono" style="color:var(--series-out)" id="lrTotal">—</span></div>
+            <div><span class="k">最新模型</span><span class="v mono" id="lrModel">—</span></div>
           </div>
-          <div class="chart-legend">
+
+          <div class="chart-area live-chart-area">
+            <svg class="chart-svg" id="liveSplineChart" viewBox="0 0 820 270" preserveAspectRatio="none"></svg>
+            <svg class="chart-svg" id="cockpitChart" viewBox="0 0 720 260" preserveAspectRatio="none" style="display:none"></svg>
+          </div>
+          <div class="chart-legend" id="pulseLegend" style="display:none">
             <span class="legend-dot"><i style="background:var(--series-fresh)"></i>Fresh 输入</span>
             <span class="legend-dot"><i style="background:var(--series-cache)"></i>Cache Read</span>
             <span class="legend-dot"><i style="background:var(--series-out)"></i>Output</span>
@@ -110,6 +124,23 @@
           </div>
           <div class="prov-list" id="quickProvList"></div>
         </div>
+      </section>
+
+      <section class="rank-stage">
+        <div class="section-head">
+          <div>
+            <h2>大模型实时排行榜</h2>
+            <span class="stage-sub">基于近 7 天真实流量综合评分（可用率 35% + 首字 30% + 解码 TPS 25% + 缓存命中 10%）· 点击行查看请求明细</span>
+          </div>
+          <div class="seg-pills" id="rankSortTabs">
+            <button class="on" data-rs="score">综合</button>
+            <button data-rs="decode_tps_p50">TPS</button>
+            <button data-rs="ttft_ms_p50">首字</button>
+            <button data-rs="cache_hit_pct">命中率</button>
+            <button data-rs="requests">调用量</button>
+          </div>
+        </div>
+        <div class="rank-list" id="rankList"></div>
       </section>
     </div>
 

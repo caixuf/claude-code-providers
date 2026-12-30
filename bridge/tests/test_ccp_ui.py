@@ -213,6 +213,15 @@ def test_static_assets_and_source_filtering(tmp_path):
         data = json.loads(body)
         assert data["api_version"] == "v1"
         assert "by_source" in data and "by_endpoint" in data
+
+        # /api/v1/live exposes real-time series and ranked model leaderboard.
+        code, body = _get(f"{base}/api/v1/live?days=all&window=20")
+        assert code == 200
+        live = json.loads(body)
+        assert live["api_version"] == "v1"
+        assert len(live["series"]) == 2
+        assert isinstance(live["ranking"], list) and len(live["ranking"]) >= 1
+        assert "score" in live["ranking"][0] and "rank" in live["ranking"][0]
     finally:
         srv.shutdown()
         srv.server_close()

@@ -28,6 +28,7 @@ from ccp_ui_service import (  # noqa: E402
     LEDGER_DEFAULT,
     active_settings,
     build_daily_report,
+    build_live_telemetry,
     build_overview,
     build_period_report,
     build_providers,
@@ -167,6 +168,23 @@ def make_handler(ledger_path: Path):
                 return
             if api == "/api/providers":
                 self._send_json(200, build_providers())
+                return
+            if api == "/api/live":
+                days = (qs.get("days") or ["7"])[0]
+                try:
+                    window = max(10, min(120, int((qs.get("window") or ["48"])[0])))
+                except ValueError:
+                    window = 48
+                no_probes = _bool_param(qs, "exclude_probes")
+                self._send_json(
+                    200,
+                    build_live_telemetry(
+                        ledger_path,
+                        days=days,
+                        window=window,
+                        exclude_probes=no_probes,
+                    ),
+                )
                 return
             if api == "/api/report":
                 period = (qs.get("period") or ["day"])[0]

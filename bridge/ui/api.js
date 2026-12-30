@@ -58,6 +58,12 @@ CCP.api = {
   },
 
   status: () => CCP.api.get("/status"),
+  live: (days = "7", windowSize = 48, excludeProbes = false) =>
+    CCP.api.get("/live", {
+      days,
+      window: windowSize,
+      exclude_probes: excludeProbes ? "1" : "",
+    }),
   providers: () => CCP.api.get("/providers"),
   detectProvider: (payload) => CCP.api.post("/providers/detect", payload),
   overview: (days, opts = {}) =>

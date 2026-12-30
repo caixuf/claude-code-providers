@@ -534,6 +534,151 @@ def build_providers() -> dict[str, Any]:
     return build_provider_catalog(active=active_settings())
 
 
+def _compute_model_ranking(
+    records: list[dict], pmap: dict[str, str]
+) -> list[dict[str, Any]]:
+    """Transparent 0–100 composite ranking over real ledger traffic.
+
+    Weights: availability 35% + TTFT speed 30% + decode TPS 25% + cache hit 10%.
+    Models missing decode TPS samples have their score re-normalized over the
+    available dimensions so they are not unfairly zeroed out.
+    """
+    grouped = aggregate(records, "model", pmap)
+    raw_rows: list[dict[str, Any]] = []
+    for key in sort_keys(grouped, "model"):
+        d = grouped[key].as_dict()
+        # Guess best provider for display
+        prov = ""
+        for r in reversed(records):
+            if str(r.get("model") or "unknown") == key and r.get("provider"):
+                prov = str(r["provider"])
+                break
+        ok_rate = (
+            100.0 * (d["requests"] - d["errors"]) / d["requests"]
+            if d["requests"]
+            else 100.0
+        )
+        raw_rows.append(
+            {
+                "model": key,
+                "provider": prov,
+                "ok_rate_pct": round(ok_rate, 1),
+                **d,
+            }
+        )
+
+    ttfts = [r["ttft_ms_p50"] for r in raw_rows if isinstance(r.get("ttft_ms_p50"), (int, float))]
+    tps_vals = [r["decode_tps_p50"] for r in raw_rows if isinstance(r.get("decode_tps_p50"), (int, float))]
+    min_ttft = min(ttfts) if ttfts else 500.0
+    max_ttft = max(ttfts) if ttfts else 5000.0
+    max_tps = max(tps_vals) if tps_vals else 200.0
+
+    for r in raw_rows:
+        num = 0.0
+        den = 0.0
+        # 1. Availability (35)
+        num += 35.0 * (r["ok_rate_pct"] / 100.0)
+        den += 35.0
+        # 2. TTFT speed (30, lower is better, log-like curve via min/max clamp)
+        ttft = r.get("ttft_ms_p50")
+        if isinstance(ttft, (int, float)) and ttft > 0:
+            if max_ttft > min_ttft:
+                s_ttft = max(0.0, min(1.0, (max_ttft - ttft) / (max_ttft - min_ttft)))
+            else:
+                s_ttft = 1.0
+            # Blend with an absolute reference (<=1s great, >=10s poor)
+            s_abs = max(0.0, min(1.0, (10000.0 - ttft) / 9000.0))
+            num += 30.0 * (0.5 * s_ttft + 0.5 * s_abs)
+            den += 30.0
+        # 3. Decode TPS (25, higher is better)
+        tps = r.get("decode_tps_p50")
+        if isinstance(tps, (int, float)) and tps > 0:
+            s_tps = max(0.0, min(1.0, tps / max(max_tps, 1.0)))
+            num += 25.0 * s_tps
+            den += 25.0
+        # 4. Cache hit (10)
+        num += 10.0 * (min(100.0, float(r.get("cache_hit_pct") or 0.0)) / 100.0)
+        den += 10.0
+        has_speed = isinstance(ttft, (int, float)) or isinstance(tps, (int, float))
+        r["has_speed"] = has_speed
+        r["score"] = round(100.0 * num / den, 1) if den > 0 else 0.0
+
+    # Never let a non-streaming row with zero latency/TPS telemetry steal #1.
+    raw_rows.sort(
+        key=lambda r: (r["has_speed"], r["requests"] >= 2, r["score"], r["requests"]),
+        reverse=True,
+    )
+    for idx, r in enumerate(raw_rows, start=1):
+        r["rank"] = idx
+    return raw_rows
+
+
+def build_live_telemetry(
+    ledger_path: Path,
+    *,
+    days: str = "7",
+    window: int = 48,
+    exclude_probes: bool = False,
+) -> dict[str, Any]:
+    """Fast real-time telemetry feed for the Cockpit oscilloscope & ranking."""
+    pmap = load_provider_map()
+    all_records = load_records_cached(ledger_path, pmap)
+    filtered_all = filter_records(all_records, exclude_probes=exclude_probes)
+    period_recs = filter_days(filtered_all, days)
+
+    tail = filtered_all[-max(10, min(120, window)):]
+    series: list[dict[str, Any]] = []
+    for r in tail:
+        dtps = decode_tps(r)
+        series.append(
+            {
+                "ts": r.get("ts"),
+                "model": r.get("requested_model") or r.get("model") or "unknown",
+                "upstream_model": r.get("upstream_model") or "",
+                "provider": r.get("provider") or "",
+                "source": r.get("source") or "unknown",
+                "status": r.get("status"),
+                "error": bool(is_error_record(r)),
+                "tps": round(dtps, 1) if dtps is not None else None,
+                "ttft_ms": r.get("ttft_ms"),
+                "total_ms": r.get("total_ms"),
+                "queue_ms": r.get("queue_ms"),
+                "overhead_ms": r.get("overhead_ms"),
+                "output_tokens": r.get("output_tokens") or 0,
+                "total": r.get("total") or 0,
+            }
+        )
+
+    latest = series[-1] if series else None
+    tps_samples = [x["tps"] for x in series if isinstance(x["tps"], (int, float))]
+    ttft_samples = [x["ttft_ms"] for x in series if isinstance(x["ttft_ms"], (int, float))]
+    total_samples = [x["total_ms"] for x in series if isinstance(x["total_ms"], (int, float))]
+
+    def _med(vals: list[float]) -> float | None:
+        if not vals:
+            return None
+        s = sorted(vals)
+        return round(float(s[len(s) // 2]), 1)
+
+    ranking = _compute_model_ranking(period_recs, pmap)
+    return {
+        "api_version": "v1",
+        "days": days,
+        "exclude_probes": exclude_probes,
+        "latest": latest,
+        "pulse": {
+            "count": len(series),
+            "tps_median": _med(tps_samples),
+            "tps_peak": round(max(tps_samples), 1) if tps_samples else None,
+            "ttft_median": _med(ttft_samples),
+            "total_median": _med(total_samples),
+        },
+        "series": series,
+        "ranking": ranking[:12],
+        "ledger_total_records": len(all_records),
+    }
+
+
 def sanitize_probe_results(raw_results: Any) -> list[dict]:
     """Strip secrets (`token`, `endpoint`) before sending probe output to browsers."""
     if not isinstance(raw_results, list):
