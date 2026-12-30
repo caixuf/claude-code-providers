@@ -9,6 +9,7 @@
     groupTab: "main",
     ledgerGroupKey: "by_model",
     provFilter: "installed",
+    reportPeriod: "day",
     excludeProbes: false,
     sourceFilter: "",
     overview: null,
@@ -660,16 +661,19 @@
     return `<span class="tag-pill ${cls}">${sign}${pct.toFixed(0)}%</span>`;
   }
 
-  async function loadReport(day = "") {
+  async function loadReport(key = "", period = state.reportPeriod) {
+    state.reportPeriod = period;
+    document.querySelectorAll("#reportPeriodTabs button").forEach((b) => b.classList.toggle("on", b.dataset.rp === period));
     try {
-      const rep = await api.report(day, false);
+      const rep = await api.report(period, key, false);
       state.report = rep;
+      $("reportTitle").textContent = rep.title || "质量报告";
+      $("reportSub").textContent = `周期 ${rep.window}（UTC）· 对比基线 ${rep.baseline_window} · 默认过滤探针 ccp-ping`;
       const sel = $("reportDaySelect");
-      if (!sel.options.length || (rep.available_days || []).length) {
-        const cur = rep.day;
-        const days = Array.from(new Set([cur, ...(rep.available_days || [])]));
-        sel.innerHTML = days.map((d) => `<option value="${esc(d)}" ${d === cur ? "selected" : ""}>${esc(d)}</option>`).join("");
-      }
+      const cur = rep.key || rep.day;
+      const keys = Array.from(new Set([cur, ...(rep.available_keys || rep.available_days || [])]));
+      sel.innerHTML = keys.map((k) => `<option value="${esc(k)}" ${k === cur ? "selected" : ""}>${esc(k)}</option>`).join("");
+
       const s = rep.summary || {};
       const gradeMap = { healthy: ["健康", "var(--ok)"], watch: ["观察", "var(--warn)"], degraded: ["退化", "var(--bad)"], idle: ["无流量", "var(--text-3)"] };
       const [gTxt, gCol] = gradeMap[rep.grade] || [rep.grade, "var(--text)"];
@@ -680,14 +684,22 @@
       $("rpOkRate").style.color = rep.ok_rate_pct < 95 ? "var(--bad)" : "var(--ok)";
       $("rpFbRate").textContent = `Fallback ${rep.fallback_rate_pct.toFixed(1)}% · ${s.errors || 0} err`;
       $("rpTps").textContent = s.decode_tps_p50 != null ? `${s.decode_tps_p50.toFixed(1)}/s` : "—";
-      $("rpTpsSub").textContent = s.tps_sample_count ? `p95 ${s.decode_tps_p95.toFixed(1)} · ${s.tps_sample_count} 样本` : "今日暂无流式解码样本";
+      $("rpTpsSub").textContent = s.tps_sample_count ? `p95 ${s.decode_tps_p95.toFixed(1)} · ${s.tps_sample_count} 样本` : "本周期暂无流式解码样本";
       $("rpReq").textContent = Number(s.requests || 0).toLocaleString();
       $("rpTokSub").textContent = `${fmtTok(s.total)} tok · Cache ${s.cache_hit_pct.toFixed(1)}%`;
+
+      const trendSec = $("rpTrendSec");
+      if (period !== "day" && (rep.by_day || []).length > 0) {
+        trendSec.style.display = "block";
+        charts.stackedDailyBars("reportChart", rep.by_day || [], $("chartTooltip"));
+      } else {
+        trendSec.style.display = "none";
+      }
 
       const finds = rep.findings || [];
       $("rpFindings").innerHTML = finds.length
         ? finds.map((f) => `<div class="prov-row"><div class="prov-info"><div class="prov-name"><span class="tag-pill ${f.severity === "error" ? "bad" : "warn"}">${f.severity === "error" ? "ERROR" : "WARN"}</span> ${esc(f.message)}</div></div></div>`).join("")
-        : `<div class="empty" style="color:var(--ok);text-align:left;padding:10px 0">✔ 今日各项指标平稳，未检测到错误或速度退化。</div>`;
+        : `<div class="empty" style="color:var(--ok);text-align:left;padding:10px 0">✔ 本周期各项指标平稳，未检测到错误或速度退化。</div>`;
 
       const models = rep.models || [];
       $("rpModelsBody").innerHTML = models.length
@@ -704,16 +716,16 @@
             <td class="r mono">${fmtTok(m.total)}</td>
           </tr>
         `).join("")
-        : `<tr><td colspan="9" class="empty">该日期无业务请求（已过滤 ccp-ping）</td></tr>`;
+        : `<tr><td colspan="9" class="empty">该周期无业务请求（已过滤 ccp-ping）</td></tr>`;
 
       if (rep.trae_adapter) {
         $("rpTraeSection").style.display = "block";
-        $("rpTraeNote").textContent = `Trae 适配器 (:4100 独立账本)：今日 ${rep.trae_adapter.requests} req / ${fmtTok(rep.trae_adapter.total)} tokens（不与 :4000 重复计数）`;
+        $("rpTraeNote").textContent = `Trae 适配器 (:4100 独立账本)：本周期 ${rep.trae_adapter.requests} req / ${fmtTok(rep.trae_adapter.total)} tokens（不与 :4000 重复计数）`;
       } else {
         $("rpTraeSection").style.display = "none";
       }
     } catch (e) {
-      showToast("加载日报失败：" + esc(e.message), "err");
+      showToast("加载报告失败：" + esc(e.message), "err");
     }
   }
 
@@ -722,14 +734,15 @@
     if (!rep) return;
     const s = rep.summary || {};
     const lines = [
-      `# ccp 每日质量报告 · ${rep.day} (UTC)`,
+      `# ccp ${rep.title || "质量报告"} · ${rep.key || rep.day} (UTC)`,
+      `- 周期：${rep.window} | 基线：${rep.baseline_window}`,
       `- 状态：${rep.grade} | 请求：${s.requests} | 成功率：${rep.ok_rate_pct}% | Fallback：${rep.fallback_rate_pct}%`,
       `- Token：Fresh ${fmtTok(s.input_tokens)} / Cache ${fmtTok(s.cache_read_input_tokens)} (${s.cache_hit_pct}%) / Out ${fmtTok(s.output_tokens)}`,
       `- 速度：Decode TPS p50 ${s.decode_tps_p50 ?? "—"}/s`,
       ...(rep.findings || []).map((f) => `- [${f.severity}] ${f.message}`),
     ];
     navigator.clipboard?.writeText(lines.join("\n")).then(
-      () => showToast("已复制日报 Markdown", "ok"),
+      () => showToast(`已复制${rep.title || "报告"} Markdown`, "ok"),
       () => showToast("复制失败，请手动查看", "err")
     );
   }
@@ -881,7 +894,9 @@
       { label: "驾驶舱", type: "VIEW", run: () => setTab("cockpit") },
       { label: "路由拓扑", type: "VIEW", run: () => setTab("routes") },
       { label: "用量账本", type: "VIEW", run: () => setTab("ledger") },
-      { label: "每日质量报告 (日报)", type: "VIEW", run: () => setTab("report") },
+      { label: "质量报告 · 日报 / 周报 / 月报", type: "VIEW", run: () => setTab("report") },
+      { label: "查看周报", type: "VIEW", run: () => { setTab("report"); loadReport("", "week"); } },
+      { label: "查看月报", type: "VIEW", run: () => { setTab("report"); loadReport("", "month"); } },
       { label: "用量账本 · 按调用源", type: "VIEW", run: () => { setTab("ledger"); state.ledgerGroupKey = "by_source"; syncLedgerGroupTabs(); renderLedgerTable(); } },
       { label: "请求流", type: "VIEW", run: () => setTab("logs") },
       { label: "服务商", type: "VIEW", run: () => setTab("providers") },
@@ -940,8 +955,11 @@
 
   $("cockpitProbeBtn").onclick = () => runProbe(state.groupTab, $("cockpitProbeBtn"), "cockpitProbeOut");
   $("probeAllBtn").onclick = () => runProbe("", $("probeAllBtn"), "routesProbeStrip");
-  $("reportRefreshBtn").onclick = () => loadReport($("reportDaySelect").value);
-  $("reportDaySelect").onchange = () => loadReport($("reportDaySelect").value);
+  $("reportRefreshBtn").onclick = () => loadReport($("reportDaySelect").value, state.reportPeriod);
+  $("reportDaySelect").onchange = () => loadReport($("reportDaySelect").value, state.reportPeriod);
+  $("reportPeriodTabs").querySelectorAll("button").forEach((b) => {
+    b.onclick = () => loadReport("", b.dataset.rp);
+  });
   $("reportCopyBtn").onclick = copyReportMarkdown;
   $("healthRefreshBtn").onclick = loadStatus;
   $("logReloadBtn").onclick = loadRequests;

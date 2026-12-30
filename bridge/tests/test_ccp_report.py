@@ -151,6 +151,21 @@ def test_api_v1_report_endpoint(tmp_path):
             data = json.loads(r.read().decode("utf-8"))
             assert data["day"] == "2026-12-29"
             assert data["summary"]["requests"] == 1
+        with urllib.request.urlopen(
+            f"http://127.0.0.1:{srv.server_address[1]}/api/v1/report?period=week&key=2026-W53", timeout=5
+        ) as r:
+            data = json.loads(r.read().decode("utf-8"))
+            assert data["period"] == "week"
+            assert data["key"] == "2026-W53"
+            assert data["summary"]["requests"] == 1
+            assert len(data["by_day"]) == 1
+        with urllib.request.urlopen(
+            f"http://127.0.0.1:{srv.server_address[1]}/api/v1/report?period=month&key=2026-12", timeout=5
+        ) as r:
+            data = json.loads(r.read().decode("utf-8"))
+            assert data["period"] == "month"
+            assert data["key"] == "2026-12"
+            assert data["summary"]["requests"] == 1
     finally:
         srv.shutdown()
         srv.server_close()

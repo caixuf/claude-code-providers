@@ -75,9 +75,10 @@ CCP.api = {
       exclude_probes: opts.excludeProbes ? "1" : "",
       q: opts.q || "",
     }),
-  report: (day = "", includeProbes = false) =>
+  report: (period = "day", key = "", includeProbes = false) =>
     CCP.api.get("/report", {
-      day: day || "",
+      period,
+      key: key || "",
       include_probes: includeProbes ? "1" : "",
     }),
   probe: (target = "") => CCP.api.post("/probe", { target }),

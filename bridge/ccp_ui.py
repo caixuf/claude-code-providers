@@ -29,6 +29,7 @@ from ccp_ui_service import (  # noqa: E402
     active_settings,
     build_daily_report,
     build_overview,
+    build_period_report,
     build_providers,
     build_requests,
     build_status,
@@ -168,13 +169,15 @@ def make_handler(ledger_path: Path):
                 self._send_json(200, build_providers())
                 return
             if api == "/api/report":
-                day = (qs.get("day") or [""])[0] or None
+                period = (qs.get("period") or ["day"])[0]
+                key = (qs.get("key") or qs.get("day") or [""])[0] or None
                 inc_probes = _bool_param(qs, "include_probes")
                 self._send_json(
                     200,
-                    build_daily_report(
+                    build_period_report(
                         ledger_path,
-                        day=day,
+                        period=period,
+                        key=key,
                         exclude_probes=not inc_probes,
                     ),
                 )

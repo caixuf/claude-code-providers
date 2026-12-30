@@ -40,7 +40,7 @@ from usage_ledger import (  # noqa: E402
     sort_keys,
     stats_summary,
 )
-from ccp_report import DEFAULT_TRAE_LEDGER, build_daily_report  # noqa: E402
+from ccp_report import DEFAULT_TRAE_LEDGER, build_daily_report, build_period_report  # noqa: E402
 from provider_presets import build_provider_catalog, detect_endpoint  # noqa: E402
 
 _CACHE_LOCK = threading.Lock()

@@ -1,4 +1,5 @@
     :root {
+      color-scheme: dark;
       --bg: #07090e;
       --bg-2: #0c1018;
       --glass: rgba(13, 17, 26, 0.72);
@@ -775,12 +776,28 @@
     /* Controls */
     .controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .input, .select {
-      background: var(--surface-soft);
+      background: #0f1522;
       border: 1px solid var(--hairline-strong);
       border-radius: 99px;
       padding: 7px 16px;
       font-size: 13.5px;
       color: var(--text);
+    }
+    .select {
+      appearance: none;
+      -webkit-appearance: none;
+      padding-right: 34px;
+      cursor: pointer;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23b4bfd2' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 12px center;
+    }
+    .select:hover, .input:hover {
+      border-color: rgba(255, 255, 255, 0.24);
+    }
+    select option {
+      background-color: #0f1522;
+      color: #f3f6fb;
     }
     .input { min-width: 220px; }
 

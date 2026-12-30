@@ -49,7 +49,9 @@ CCP.charts = {
         segs += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(2, oh).toFixed(1)}" rx="2" fill="#fbbf24"/>`;
       }
       parts.push(`<g class="bar-hit" data-i="${idx}" style="cursor:pointer"><rect x="${(pad.l + idx * slot).toFixed(1)}" y="${pad.t}" width="${slot.toFixed(1)}" height="${plotH}" fill="transparent"/>${segs}</g>`);
-      if (idx % stride === 0 || idx === rows.length - 1) {
+      const isLast = idx === rows.length - 1;
+      const farFromLast = rows.length - 1 - idx >= Math.max(2, Math.ceil(stride * 0.6));
+      if (isLast || (idx % stride === 0 && farFromLast)) {
         parts.push(`<text x="${(x + bw / 2).toFixed(1)}" y="${H - 10}" text-anchor="middle" fill="#78849a" font-size="11.5" font-family="var(--font-mono)">${CCP.esc(d.key.slice(5))}</text>`);
       }
     });
