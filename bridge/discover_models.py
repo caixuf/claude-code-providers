@@ -367,6 +367,32 @@ PROVIDERS = {
         },
         "max_output_default": None,
     },
+    # Google Gemini via the official AI Studio OpenAI-compatible surface.
+    # Only the cheap Flash-Lite / Flash rungs are registered: Pro / image /
+    # TTS / Lyria / Robotics rows stay out so a token-billed Google key cannot
+    # reach an expensive model by accident. Context/output/vision come from
+    # the 2026-12-31 model catalogue (`inputTokenLimit` 1,048,576 and
+    # `outputTokenLimit` 65,536 for all three); the OpenAI `/models` face
+    # prefixes ids with `models/`, so strip_model_prefix normalizes them.
+    "gemini": {
+        "models_url": "https://generativelanguage.googleapis.com/v1beta/openai/models",
+        "api_base": "https://generativelanguage.googleapis.com/v1beta/openai",
+        "endpoint_kind": "openai",
+        "litellm_prefix": "openai/",
+        "auth_env": "GEMINI_API_KEY",
+        "strip_model_prefix": True,
+        "only_models": [
+            "gemini-3.1-flash-lite",
+            "gemini-3.5-flash",
+            "gemini-3.5-flash-lite",
+        ],
+        "hints": {
+            "gemini-3.1-flash-lite": {"ctx": 1048576, "max_output": 65536, "vision": True},
+            "gemini-3.5-flash": {"ctx": 1048576, "max_output": 65536, "vision": True},
+            "gemini-3.5-flash-lite": {"ctx": 1048576, "max_output": 65536, "vision": True},
+        },
+        "max_output_default": 65536,
+    },
 }
 
 
@@ -615,6 +641,7 @@ NORMALIZERS = {
     # Same OpenAI shape: /models publishes ctx, max_output and modalities.
     "opendesign": norm_generic,
     "trae": norm_trae,
+    "gemini": norm_generic,
 }
 
 # Speed-tier variants that share every fact with their base model. Neither the
@@ -742,6 +769,10 @@ def build(only: str | None) -> dict:
             continue
         # ids the gateway routes but this account's catalogue omits
         raw = list(raw) + list(pdef.get("extra_models") or [])
+        if pdef.get("strip_model_prefix"):
+            for e in raw:
+                if isinstance(e, dict) and isinstance(e.get("id"), str) and "/" in e["id"]:
+                    e["id"] = e["id"].split("/", 1)[1]
         # Some providers publish a catalogue wider than what is current or
         # reachable: MiniMax's
         # /v1/models still lists the whole legacy M2 family. ``only_models``

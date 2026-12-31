@@ -359,3 +359,42 @@ providers:
         endpoint_kind: openai
         aliases: []
         tiers: []
+  - name: gemini
+    api_base: https://generativelanguage.googleapis.com/v1beta/openai
+    endpoint_kind: openai
+    auth_env: GEMINI_API_KEY
+    models:
+      # Google AI Studio OpenAI-compatible face (key added 2026-12-31).
+      # Only Flash-Lite / Flash rungs are exposed so a token-billed key cannot
+      # hit an expensive Pro / image / TTS model. Facts come from the live
+      # v1beta catalogue: 1,048,576 input, 65,536 output, vision-capable.
+      # Measured short replies: 3.1-flash-lite 0.55s, 3.5-flash-lite 0.59s,
+      # 3.5-flash 1.38s (via proxy). gemini-3.5/3.6/3.8-flash answer with
+      # empty text when max_tokens is tiny because thinking consumes it.
+      - name: gemini-3.1-flash-lite
+        ctx: 1048576
+        max_output: 65536
+        vision: true
+        system_array: null
+        endpoint_kind: openai
+        aliases: []
+        tiers: []
+        hints: {ctx: 1048576, max_output: 65536, vision: true}
+      - name: gemini-3.5-flash
+        ctx: 1048576
+        max_output: 65536
+        vision: true
+        system_array: null
+        endpoint_kind: openai
+        aliases: []
+        tiers: []
+        hints: {ctx: 1048576, max_output: 65536, vision: true}
+      - name: gemini-3.5-flash-lite
+        ctx: 1048576
+        max_output: 65536
+        vision: true
+        system_array: null
+        endpoint_kind: openai
+        aliases: []
+        tiers: []
+        hints: {ctx: 1048576, max_output: 65536, vision: true}

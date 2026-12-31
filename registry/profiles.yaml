@@ -123,6 +123,20 @@ profiles:
       sonnet:  {model: deepseek-v4.1-flash}
       haiku:   {model: deepseek-v4.1-flash}
 
+  # ── Google Gemini (AI Studio, token-billed) ────────────────────────────
+  # Cheap rungs only: Flash-Lite on every tier; flash is reachable by alias.
+  # Never put Pro / image / TTS models here — this key bills per token.
+  gemini:
+    provider: gemini
+    native: false
+    primary_tier: default
+    tiers:
+      default: {model: gemini-3.5-flash-lite}
+      opus:    {model: gemini-3.5-flash-lite}
+      fable:   {model: gemini-3.5-flash-lite}
+      sonnet:  {model: gemini-3.5-flash-lite}
+      haiku:   {model: gemini-3.1-flash-lite}
+
   # ── Trae CLI (ByteDance enterprise coding agent) ──────────────────────
   # Also `native: true`: bridge/trae_bridge.py speaks the Anthropic Messages
   # API directly, so Claude Code talks to :4100 with no LiteLLM hop. The
@@ -370,6 +384,10 @@ aliases:
   qpcmqam-gpt-6.2-sol:                  {provider: qpcmqam, model: gpt-6.2-sol}
   # Added 2026-12-14: the current Astra rung on every non-Haiku tier.
   qpcmqam-gpt-6.3-astra:                {provider: qpcmqam, model: gpt-6.3-astra}
+  # Google Gemini (cheap rungs only; token-billed AI Studio key).
+  gemini-3.5-flash-lite:                {provider: gemini, model: gemini-3.5-flash-lite}
+  gemini-3.1-flash-lite:                {provider: gemini, model: gemini-3.1-flash-lite}
+  gemini-3.5-flash:                     {provider: gemini, model: gemini-3.5-flash}
   # Bailian Token Plan: bridged aliases for the two tier rungs only.
   bailian-deepseek-v4.1-flash:          {provider: bailian, model: deepseek-v4.1-flash-1214}
   bailian-qwen3.8-flash:                {provider: bailian, model: qwen3.8-flash}
