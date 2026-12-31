@@ -493,14 +493,18 @@ groups:
   flash:
     # `flash` is the latency-first lane: super-agent's step-intent and card
     # translator call it with reasoning_effort=none / timeout 4s to phrase
-    # progress steps. Lead with Bailian Qwen3.8-Flash (0.62s on that call,
-    # 159 tok/s ping, multimodal); Bailian DeepSeek Flash is first fallback.
+    # progress steps. Lead with Gemini 3.5 Flash-Lite (owner preference,
+    # 2026-12-31: measured 0.74-1.12s total across text/math/code/tool/JSON/
+    # vision cases, ~2-3x faster and ~1/2-1/3 the output tokens of Qwen3.8-
+    # Flash); Bailian Qwen3.8-Flash is the first fallback so machines whose
+    # proxy cannot reach Google keep the previous fast lane.
     # Never put Ember first here — its medium thinking produces empty text
     # at max_tokens=200 and stalls the step display. Ember remains a fallback.
     # Ark moved to the end while its monthly quota answers 429 (2026-12-30).
     members:
-    - bailian-qwen3.8-flash
+    - gemini-3.5-flash-lite
     fallback:
+    - bailian-qwen3.8-flash
     - bailian-deepseek-v4.1-flash
     - trae-kimi-k3.2-flash
     - dell-glm-5.3-flash
