@@ -12,6 +12,7 @@ import socket
 import subprocess
 import sys
 import threading
+import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
@@ -51,31 +52,64 @@ from aa_benchmarks import (  # noqa: E402
 )
 
 _CACHE_LOCK = threading.Lock()
-_LEDGER_CACHE: dict[str, Any] = {"path": "", "mtime": -1.0, "size": -1, "records": []}
+_LEDGER_CACHE: dict[str, Any] = {
+    "path": "",
+    "mtime": -1.0,
+    "size": -1,
+    "loaded_at": 0.0,
+    "records": [],
+}
+_LEDGER_MIN_RELOAD_S = 5.0
+
+_STATUS_CACHE_LOCK = threading.Lock()
+_STATUS_SUB_CACHE: dict[str, Any] = {
+    "doctor_at": 0.0,
+    "doctor": None,
+    "quota_at": 0.0,
+    "quota": None,
+}
+_STATUS_TTL_S = 30.0
 
 
 def load_records_cached(path: Path, provider_map: dict[str, str]) -> list[dict]:
-    """Read & normalize ledger records, cached by (path, mtime, size)."""
+    """Read & normalize ledger records, single-flight cached by (path, mtime, size).
+
+    Drops raw `extra` dicts after normalization to keep RAM bounded on large
+    ledgers, and coalesces concurrent refreshes during heavy append traffic.
+    """
     key = str(path)
     try:
         st = path.stat()
         mtime, size = st.st_mtime, st.st_size
     except OSError:
         return []
+    now = time.monotonic()
     with _CACHE_LOCK:
+        same_path = _LEDGER_CACHE["path"] == key
+        if same_path and _LEDGER_CACHE["mtime"] == mtime and _LEDGER_CACHE["size"] == size:
+            return _LEDGER_CACHE["records"]
         if (
-            _LEDGER_CACHE["path"] == key
-            and _LEDGER_CACHE["mtime"] == mtime
-            and _LEDGER_CACHE["size"] == size
+            same_path
+            and _LEDGER_CACHE["records"]
+            and (now - _LEDGER_CACHE["loaded_at"]) < _LEDGER_MIN_RELOAD_S
         ):
             return _LEDGER_CACHE["records"]
-    raw = read_ledger(path)
-    records = [normalize_record(r, provider_map) for r in raw]
-    with _CACHE_LOCK:
+        raw = read_ledger(path)
+        records: list[dict] = []
+        for r in raw:
+            nr = normalize_record(r, provider_map)
+            nr.pop("extra", None)
+            records.append(nr)
         _LEDGER_CACHE.update(
-            {"path": key, "mtime": mtime, "size": size, "records": records}
+            {
+                "path": key,
+                "mtime": mtime,
+                "size": size,
+                "loaded_at": time.monotonic(),
+                "records": records,
+            }
         )
-    return records
+        return records
 
 
 def filter_days(records: list[dict], days_param: str) -> list[dict]:
@@ -505,6 +539,30 @@ def build_requests(
     return {"api_version": "v1", "count": len(matched), "limit": limit, "items": matched}
 
 
+def _cached_doctor() -> dict[str, Any]:
+    now = time.monotonic()
+    with _STATUS_CACHE_LOCK:
+        if _STATUS_SUB_CACHE["doctor"] is not None and (now - _STATUS_SUB_CACHE["doctor_at"]) < _STATUS_TTL_S:
+            return _STATUS_SUB_CACHE["doctor"]
+    res = _doctor_structured()
+    with _STATUS_CACHE_LOCK:
+        _STATUS_SUB_CACHE["doctor"] = res
+        _STATUS_SUB_CACHE["doctor_at"] = time.monotonic()
+    return res
+
+
+def _cached_quota() -> dict[str, Any]:
+    now = time.monotonic()
+    with _STATUS_CACHE_LOCK:
+        if _STATUS_SUB_CACHE["quota"] is not None and (now - _STATUS_SUB_CACHE["quota_at"]) < _STATUS_TTL_S:
+            return _STATUS_SUB_CACHE["quota"]
+    res = _quota_structured()
+    with _STATUS_CACHE_LOCK:
+        _STATUS_SUB_CACHE["quota"] = res
+        _STATUS_SUB_CACHE["quota_at"] = time.monotonic()
+    return res
+
+
 def build_status() -> dict:
     active = active_settings()
     services = [
@@ -531,8 +589,8 @@ def build_status() -> dict:
         "active": active,
         "profiles": profiles_list(active),
         "groups": groups_view(),
-        "doctor": _doctor_structured(),
-        "quota": _quota_structured(),
+        "doctor": _cached_doctor(),
+        "quota": _cached_quota(),
         "trae_adapter": trae_summary,
     }
 
