@@ -397,7 +397,11 @@ aliases:
 # The bare model name always exists and always uses the provider's primary
 # auth_env, so removing every account here restores the single-account
 # behaviour with no other change.
-accounts: {}
+accounts:
+  opencode:
+    key2:
+      auth_env: OPENCODE_API_KEY_KEY2
+      label: second OpenCode Go key (backup)
 # Example — two logins for one provider behind a pool:
 #   accounts:
 #     opencode:
