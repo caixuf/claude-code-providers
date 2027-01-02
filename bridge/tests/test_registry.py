@@ -1019,8 +1019,9 @@ def test_main_and_flash_lead_with_ark_then_trae_glm():
     # leading it with Ember (medium thinking) stalls step display. Bailian
     # DeepSeek Flash leads there, Ember stays selectable as a fallback.
     assert profiles["groups"]["flash"] == {
-        "members": ["bailian-qwen3.8-flash"],
+        "members": ["gemini-3.5-flash-lite"],
         "fallback": [
+            "bailian-qwen3.8-flash",
             "bailian-deepseek-v4.1-flash",
             "trae-kimi-k3.2-flash",
             "dell-glm-5.3-flash",

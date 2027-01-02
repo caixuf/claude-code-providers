@@ -398,3 +398,49 @@ providers:
         aliases: []
         tiers: []
         hints: {ctx: 1048576, max_output: 65536, vision: true}
+  - name: geminiweb
+    api_base: http://127.0.0.1:14328
+    endpoint_kind: anthropic
+    auth_env: GEMINI_WEB_API_KEY
+    models:
+      # Local Magpie gemini-mcp-bridge plugin (browser automation of the
+      # signed-in Gemini web app on caixuf). Separate quota from Antigravity
+      # and from the official Gemini API key; latency is seconds per call
+      # because it drives the real Chromium page. Models are the plugin's
+      # aliases for Gemini web modes (auto keeps the page's current choice).
+      - name: gemini-web-auto
+        ctx: 1048576
+        max_output: 65536
+        vision: true
+        system_array: null
+        endpoint_kind: anthropic
+        aliases: []
+        tiers: []
+        hints: {ctx: 1048576, max_output: 65536, vision: true}
+      - name: gemini-4-helium
+        ctx: 1048576
+        max_output: 65536
+        vision: true
+        system_array: null
+        endpoint_kind: anthropic
+        aliases: []
+        tiers: []
+        hints: {ctx: 1048576, max_output: 65536, vision: true}
+      - name: gemini-4-neon
+        ctx: 1048576
+        max_output: 65536
+        vision: true
+        system_array: null
+        endpoint_kind: anthropic
+        aliases: []
+        tiers: []
+        hints: {ctx: 1048576, max_output: 65536, vision: true}
+      - name: gemini-4-carbon
+        ctx: 1048576
+        max_output: 65536
+        vision: true
+        system_array: null
+        endpoint_kind: anthropic
+        aliases: []
+        tiers: []
+        hints: {ctx: 1048576, max_output: 65536, vision: true}

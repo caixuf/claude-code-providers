@@ -137,6 +137,20 @@ profiles:
       sonnet:  {model: gemini-3.5-flash-lite}
       haiku:   {model: gemini-3.1-flash-lite}
 
+  # ── Google Gemini web quota (local Magpie plugin on caixuf) ────────────
+  # Browser-automated Gemini web app; separate quota from the API key but
+  # slow per call. Kept out of groups until latency is acceptable.
+  geminiweb:
+    provider: geminiweb
+    native: false
+    primary_tier: default
+    tiers:
+      default: {model: gemini-web-auto}
+      opus:    {model: gemini-web-auto}
+      fable:   {model: gemini-web-auto}
+      sonnet:  {model: gemini-web-auto}
+      haiku:   {model: gemini-web-auto}
+
   # ── Trae CLI (ByteDance enterprise coding agent) ──────────────────────
   # Also `native: true`: bridge/trae_bridge.py speaks the Anthropic Messages
   # API directly, so Claude Code talks to :4100 with no LiteLLM hop. The
@@ -386,6 +400,12 @@ aliases:
   qpcmqam-gpt-6.3-astra:                {provider: qpcmqam, model: gpt-6.3-astra}
   # Google Gemini (cheap rungs only; token-billed AI Studio key).
   gemini-3.5-flash-lite:                {provider: gemini, model: gemini-3.5-flash-lite}
+  # Google Gemini web quota via local Magpie gemini-mcp-bridge on caixuf
+  # (127.0.0.1:14328; browser automation of the signed-in Gemini web app).
+  gemini-web:                           {provider: geminiweb, model: gemini-web-auto}
+  gemini-web-helium:                    {provider: geminiweb, model: gemini-4-helium}
+  gemini-web-neon:                      {provider: geminiweb, model: gemini-4-neon}
+  gemini-web-carbon:                    {provider: geminiweb, model: gemini-4-carbon}
   gemini-3.1-flash-lite:                {provider: gemini, model: gemini-3.1-flash-lite}
   gemini-3.5-flash:                     {provider: gemini, model: gemini-3.5-flash}
   # Bailian Token Plan: bridged aliases for the two tier rungs only.
